@@ -1,72 +1,74 @@
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Store, Truck } from "lucide-react";
-import { ProductGrid } from "@/components/product-card";
-import { api, type Card, type Category } from "@/lib/server-api";
+import { ArrowRight } from "lucide-react";
+import { Hero, type Slide } from "@/components/hero";
+import { Rail } from "@/components/rail";
+import { Scroller } from "@/components/scroller";
+import { categoryIcon } from "@/lib/category-icon";
+import { discountOf } from "@/components/product-card";
+import { api, type Card, type Category, type Listing } from "@/lib/server-api";
 import { thumb } from "@/lib/format";
 
+const VENDOR_URL = process.env.NEXT_PUBLIC_VENDOR_URL || "http://localhost:3101";
+
 export default async function HomePage() {
-  const [home, cats] = await Promise.all([api<{ featured: Card[]; newest: Card[] }>("/home"), api<{ data: Category[] }>("/categories")]);
-  const featured = home?.featured ?? [], newest = home?.newest ?? [], categories = (cats?.data ?? []).filter((c) => c.productCount > 0);
+  const [home, cats, deals] = await Promise.all([
+    api<{ featured: Card[]; newest: Card[] }>("/home"),
+    api<{ data: Category[] }>("/categories"),
+    api<Listing>("/products?onSale=1&limit=16"),
+  ]);
+  const featured = home?.featured ?? [], newest = home?.newest ?? [], onSale = deals?.data ?? [];
+  const categories = (cats?.data ?? []).filter((c) => c.productCount > 0);
+  const rows = await Promise.all(categories.slice(0, 4).map(async (c) => ({ c, items: (await api<Listing>(`/products?category=${c.slug}&limit=12`))?.data ?? [] })));
+
+  const best = onSale.reduce((m, p) => Math.max(m, discountOf(p)), 0);
+  const lead = featured[0] ?? newest[0];
+  const slides: Slide[] = [
+    { eyebrow: "Welcome to RunnerMKT", title: "Gear up for your next run", text: "Sports apparel and equipment from independent sellers, with one cart and one checkout.", cta: "Shop now", href: "/products", bg: "bg-gradient-to-br from-[#1c1c1e] to-[#3a3a3e]", image: lead?.imageUrl ? thumb(lead.imageUrl, 600) : null },
+    ...(onSale.length ? [{ eyebrow: "Deals", title: best >= 5 ? `Save up to ${best}%` : "Deals on sports gear", text: "Marked-down kit and equipment while it lasts.", cta: "See the deals", href: "/products?onSale=1", bg: "bg-gradient-to-br from-brand to-[#a8151c]", image: onSale[0].imageUrl ? thumb(onSale[0].imageUrl, 600) : null } as Slide] : []),
+    ...(newest.length ? [{ eyebrow: "Just in", title: "New arrivals", text: "The latest products from our sellers.", cta: "See what's new", href: "/products", bg: "bg-gradient-to-br from-leaf to-[#0b5e2d]", image: newest[0].imageUrl ? thumb(newest[0].imageUrl, 600) : null } as Slide] : []),
+    { eyebrow: "For sellers", title: "Sell your gear here", text: "Open your shop on RunnerMKT and reach new customers.", cta: "Become a seller", href: `${VENDOR_URL}/register`, external: true, bg: "bg-gradient-to-br from-[#2a2a2d] to-brand" },
+  ];
+
   return (
-    <>
-      <section className="bg-[#102331] text-white">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 md:grid-cols-[1.2fr_1fr] md:py-20">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#d0ee27]">Sports apparel and equipment</p>
-            <h1 className="mt-3 text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl">Gear up from the sellers runners trust.</h1>
-            <p className="mt-4 max-w-lg text-lg text-white/75">Shoes, kit and equipment from independent sellers, with one cart and one checkout.</p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/products" className="inline-flex items-center gap-2 rounded-xl bg-[#d0ee27] px-6 py-3.5 text-sm font-bold text-[#102331] transition hover:brightness-95">Shop now <ArrowRight className="size-4" /></Link>
-              <Link href="/products?featured=1" className="inline-flex items-center rounded-xl border border-white/25 px-6 py-3.5 text-sm font-semibold hover:bg-white/10">Featured picks</Link>
-            </div>
-          </div>
-          <ul className="grid content-center gap-3 text-sm">
-            {[[Store, "Independent sellers", "Every seller is checked before they can list a product."], [ShieldCheck, "Pay once, safely", "One checkout for items from different sellers."], [Truck, "Sent by the seller", "Each seller ships their own items, with tracking."]].map(([Icon, t, d]) => {
-              const I = Icon as typeof Store;
-              return <li key={t as string} className="flex gap-3 rounded-2xl bg-white/5 p-4"><I className="mt-0.5 size-5 shrink-0 text-[#d0ee27]" /><span><span className="block font-semibold">{t as string}</span><span className="text-white/65">{d as string}</span></span></li>;
-            })}
-          </ul>
-        </div>
-      </section>
+    <div className="mx-auto max-w-[1280px] space-y-4 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-5">
+      <Hero slides={slides} />
 
-      <div className="mx-auto max-w-7xl space-y-14 px-4 pt-12 sm:px-6">
-        {categories.length > 0 && (
-          <section aria-labelledby="cats">
-            <h2 id="cats" className="text-2xl font-extrabold tracking-tight">Shop by category</h2>
-            <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {categories.map((c) => (
-                <li key={c.slug}>
-                  <Link href={`/products?category=${c.slug}`} className="group relative block aspect-[4/3] overflow-hidden rounded-2xl bg-[#102331]">
-                    {c.imageUrl && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={thumb(c.imageUrl, 500)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover opacity-70 transition duration-300 group-hover:scale-105 group-hover:opacity-90" />
-                    )}
-                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-3 text-sm font-bold text-white">{c.name}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {featured.length > 0 && (
-          <section aria-labelledby="feat">
-            <div className="flex items-end justify-between"><h2 id="feat" className="text-2xl font-extrabold tracking-tight">Featured</h2><Link href="/products?featured=1" className="text-sm font-semibold text-[#007cc2] hover:underline">See all</Link></div>
-            <div className="mt-5"><ProductGrid items={featured} /></div>
-          </section>
-        )}
-
-        <section aria-labelledby="new">
-          <div className="flex items-end justify-between"><h2 id="new" className="text-2xl font-extrabold tracking-tight">New arrivals</h2><Link href="/products" className="text-sm font-semibold text-[#007cc2] hover:underline">See all</Link></div>
-          {newest.length === 0 ? <p className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center text-slate-500">Products are on their way. Check back soon.</p> : <div className="mt-5"><ProductGrid items={newest} /></div>}
+      {categories.length > 0 && (
+        <section aria-label="Shop by category" className="rounded-xl bg-white px-3 py-5 sm:px-5">
+          <Scroller className="gap-4 sm:gap-6" step={0.7}>
+            {categories.map((c) => { const I = categoryIcon(c.name); return (
+              <Link key={c.slug} href={`/products?category=${c.slug}`} className="group flex w-24 shrink-0 snap-start flex-col items-center gap-2 text-center sm:w-32">
+                <span className="grid size-20 place-items-center overflow-hidden rounded-full border-2 border-slate-200 bg-slate-50 transition group-hover:border-brand sm:size-28">
+                  {c.imageUrl
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={thumb(c.imageUrl, 240)} alt="" loading="lazy" className="size-full object-cover" />
+                    : <I className="size-9 text-slate-400 group-hover:text-brand" />}
+                </span>
+                <span className="text-sm font-semibold leading-tight">{c.name}</span>
+              </Link>); })}
+          </Scroller>
         </section>
+      )}
 
-        <section className="rounded-3xl bg-[#e8f4fb] p-8 sm:p-10">
-          <h2 className="text-2xl font-extrabold tracking-tight">Do you sell sports gear?</h2>
-          <p className="mt-2 max-w-xl text-slate-600">Open your shop on RunnerMKT. We bring the customers and the checkout; you list your products and send your orders.</p>
-          <a href={`${process.env.NEXT_PUBLIC_VENDOR_URL || "http://localhost:3101"}/register`} className="mt-5 inline-flex rounded-xl bg-[#007cc2] px-6 py-3 text-sm font-bold text-white hover:bg-[#006ba8]">Apply to sell</a>
-        </section>
+      <Rail title="Top picks" note="Chosen by our team" href="/products?featured=1" items={featured} theme="warm" />
+      <Rail title="Deals" note="Marked down right now" href="/products?onSale=1" items={onSale} theme="red" />
+      <Rail title="New arrivals" href="/products" items={newest} theme="green" />
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Link href="/products" className="group relative flex min-h-48 items-center overflow-hidden rounded-xl bg-[#1c1c1e] p-6 text-white sm:p-8">
+          <div className="relative z-[1] max-w-[60%]"><p className="text-xs font-bold uppercase tracking-widest text-white/60">Everything in one place</p><h3 className="mt-1 text-2xl font-extrabold sm:text-3xl">Browse all products</h3><span className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-slate-900">Shop now <ArrowRight className="size-4" /></span></div>
+          {lead?.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={thumb(lead.imageUrl, 400)} alt="" className="absolute -right-4 top-1/2 size-48 -translate-y-1/2 rotate-6 rounded-2xl object-cover opacity-90 transition group-hover:rotate-3 sm:size-56" />
+          )}
+        </Link>
+        <a href={`${VENDOR_URL}/register`} className="group relative flex min-h-48 items-center overflow-hidden rounded-xl bg-leaf p-6 text-white sm:p-8">
+          <div className="relative z-[1] max-w-[70%]"><p className="text-xs font-bold uppercase tracking-widest text-white/70">For sellers</p><h3 className="mt-1 text-2xl font-extrabold sm:text-3xl">Open your shop on RunnerMKT</h3><span className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-slate-900">Apply to sell <ArrowRight className="size-4" /></span></div>
+          <span aria-hidden className="absolute -right-8 -top-8 size-56 rounded-full bg-white/10" /><span aria-hidden className="absolute -bottom-12 right-10 size-40 rounded-full bg-white/10" />
+        </a>
       </div>
-    </>
+
+      {rows.map(({ c, items }, n) => <Rail key={c.slug} title={c.name} href={`/products?category=${c.slug}`} items={items} theme={n % 2 ? "warm" : "white"} />)}
+    </div>
   );
 }

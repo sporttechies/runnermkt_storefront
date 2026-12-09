@@ -15,7 +15,7 @@ export function Gallery({ images, name }: { images: { id: string; url: string; a
         <ul className="flex flex-wrap gap-2">
           {images.map((img, idx) => (
             <li key={img.id}>
-              <button type="button" onClick={() => setI(idx)} aria-label={`Show photo ${idx + 1}`} aria-pressed={idx === i} className={`overflow-hidden rounded-xl border-2 ${idx === i ? "border-[#007cc2]" : "border-transparent"}`}>
+              <button type="button" onClick={() => setI(idx)} aria-label={`Show photo ${idx + 1}`} aria-pressed={idx === i} className={`overflow-hidden rounded-xl border-2 ${idx === i ? "border-[#e4222a]" : "border-transparent"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={thumb(img.url, 160)} alt="" className="size-16 object-cover" />
               </button>

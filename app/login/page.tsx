@@ -36,8 +36,8 @@ export default function LoginPage() {
         <label className="block text-sm font-semibold">Password<input name="password" type="password" required autoComplete="current-password" className={inputCls} /></label>
         <ErrorNote message={error} />
         <button disabled={busy} className={`${primaryBtn} w-full`}>{busy ? "Signing in…" : "Sign in"}</button>
-        <p className="text-center text-sm"><Link href="/forgot-password" className="font-semibold text-[#007cc2] hover:underline">Forgot your password?</Link></p>
-        <p className="text-center text-sm text-slate-500">New here? <Link href="/register" className="font-semibold text-[#007cc2] hover:underline">Create an account</Link></p>
+        <p className="text-center text-sm"><Link href="/forgot-password" className="font-semibold text-[#e4222a] hover:underline">Forgot your password?</Link></p>
+        <p className="text-center text-sm text-slate-500">New here? <Link href="/register" className="font-semibold text-[#e4222a] hover:underline">Create an account</Link></p>
       </form>
     </AuthCard>
   );

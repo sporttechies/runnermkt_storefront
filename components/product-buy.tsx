@@ -22,7 +22,7 @@ export function ProductBuy({ options, currency }: { options: Option[]; currency:
           <legend className="text-sm font-bold">Choose an option</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {options.map((o) => (
-              <label key={o.id} className={`cursor-pointer rounded-xl border px-4 py-2.5 text-sm font-semibold transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[#007cc2]/25 ${o.id === sel.id ? "border-[#007cc2] bg-[#e8f4fb] text-[#007cc2]" : "border-slate-200 bg-white hover:border-slate-300"} ${o.available ? "" : "text-slate-400 line-through"}`}>
+              <label key={o.id} className={`cursor-pointer rounded-xl border px-4 py-2.5 text-sm font-semibold transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[#e4222a]/25 ${o.id === sel.id ? "border-[#e4222a] bg-[#fdecec] text-[#e4222a]" : "border-slate-200 bg-white hover:border-slate-300"} ${o.available ? "" : "text-slate-400 line-through"}`}>
                 <input type="radio" name="option" value={o.id} checked={o.id === sel.id} onChange={() => setId(o.id)} className="sr-only" />
                 {o.label}
               </label>

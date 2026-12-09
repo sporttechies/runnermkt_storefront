@@ -34,7 +34,7 @@ export default function RegisterPage() {
         <label className="block text-sm font-semibold">Password<input name="password" type="password" required minLength={8} autoComplete="new-password" className={inputCls} /><span className="mt-1 block text-xs font-normal text-slate-500">At least 8 characters.</span></label>
         <ErrorNote message={error} />
         <button disabled={busy} className={`${primaryBtn} w-full`}>{busy ? "Creating…" : "Create account"}</button>
-        <p className="text-center text-sm text-slate-500">Already have an account? <Link href="/login" className="font-semibold text-[#007cc2] hover:underline">Sign in</Link></p>
+        <p className="text-center text-sm text-slate-500">Already have an account? <Link href="/login" className="font-semibold text-[#e4222a] hover:underline">Sign in</Link></p>
       </form>
     </AuthCard>
   );

@@ -78,7 +78,7 @@ function Account() {
       {msg && <Notice message={msg} />}
       <ErrorNote message={err} />
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6">
+      <section className="rounded-xl bg-white p-6">
         <h2 className="text-lg font-bold">Your details</h2>
         <form onSubmit={saveProfile} className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-semibold">Name<input name="name" defaultValue={user.name} required minLength={2} className={inputCls} /></label>
@@ -87,18 +87,18 @@ function Account() {
         </form>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6">
+      <section className="rounded-xl bg-white p-6">
         <div className="flex items-center justify-between"><h2 className="text-lg font-bold">Delivery addresses</h2>
           <button onClick={() => setEditing("new")} disabled={addresses.length >= 10} className={`${ghostBtn} inline-flex items-center gap-1.5`}><Plus className="size-4" />Add address</button></div>
         {addresses.length === 0 ? <p className="mt-4 text-sm text-slate-500">No addresses yet. Add one to check out faster.</p> : (
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {addresses.map((a) => (
               <li key={a.id} className="rounded-xl border border-slate-200 p-4 text-sm">
-                <p className="flex items-center gap-2 font-semibold"><MapPin className="size-4 text-slate-400" />{a.label || a.recipient}{a.isDefault && <span className="rounded-full bg-[#e8f4fb] px-2 py-0.5 text-xs font-semibold text-[#007cc2]">Default</span>}</p>
+                <p className="flex items-center gap-2 font-semibold"><MapPin className="size-4 text-slate-400" />{a.label || a.recipient}{a.isDefault && <span className="rounded-full bg-[#fdecec] px-2 py-0.5 text-xs font-semibold text-[#e4222a]">Default</span>}</p>
                 <p className="mt-2 text-slate-600">{a.recipient}<br />{a.line1}{a.line2 ? `, ${a.line2}` : ""}<br />{[a.city, a.region, a.postalCode].filter(Boolean).join(", ")}<br />{a.country} · {a.phone}</p>
                 <div className="mt-3 flex flex-wrap gap-3 text-xs font-semibold">
-                  <button onClick={() => setEditing(a)} className="inline-flex items-center gap-1 text-[#007cc2] hover:underline"><Pencil className="size-3" />Edit</button>
-                  {!a.isDefault && <button onClick={() => makeDefault(a)} className="inline-flex items-center gap-1 text-[#007cc2] hover:underline"><Star className="size-3" />Make default</button>}
+                  <button onClick={() => setEditing(a)} className="inline-flex items-center gap-1 text-[#e4222a] hover:underline"><Pencil className="size-3" />Edit</button>
+                  {!a.isDefault && <button onClick={() => makeDefault(a)} className="inline-flex items-center gap-1 text-[#e4222a] hover:underline"><Star className="size-3" />Make default</button>}
                   <button onClick={() => remove(a)} className="inline-flex items-center gap-1 text-red-600 hover:underline"><Trash2 className="size-3" />Delete</button>
                 </div>
               </li>
@@ -107,7 +107,7 @@ function Account() {
         )}
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6">
+      <section className="rounded-xl bg-white p-6">
         <h2 className="text-lg font-bold">Change password</h2>
         <form onSubmit={changePassword} className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-semibold">Current password<input name="current" type="password" required autoComplete="current-password" className={inputCls} /></label>
@@ -143,7 +143,7 @@ function AddressModal({ address, first, defaultName, defaultPhone, onClose, onSa
         <label className="text-sm font-semibold">County or region<input name="region" defaultValue={a?.region ?? ""} className={inputCls} /></label>
         <label className="text-sm font-semibold">Postal code<input name="postalCode" defaultValue={a?.postalCode ?? ""} className={inputCls} /></label>
         <label className="text-sm font-semibold">Country<input name="country" required defaultValue={a?.country ?? "Kenya"} className={inputCls} /></label>
-        {!first && !a?.isDefault && <label className="flex items-center gap-2 text-sm font-medium sm:col-span-2"><input type="checkbox" name="isDefault" className="size-4 accent-[#007cc2]" />Use as my default address</label>}
+        {!first && !a?.isDefault && <label className="flex items-center gap-2 text-sm font-medium sm:col-span-2"><input type="checkbox" name="isDefault" className="size-4 accent-[#e4222a]" />Use as my default address</label>}
         <div className="sm:col-span-2"><ErrorNote message={error} /></div>
         <div className="flex justify-end gap-2 sm:col-span-2"><button type="button" onClick={onClose} className={ghostBtn}>Cancel</button><button disabled={busy} className={primaryBtn}>{busy ? "Saving…" : "Save address"}</button></div>
       </form>

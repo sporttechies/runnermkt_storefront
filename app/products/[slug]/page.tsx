@@ -22,10 +22,10 @@ export default async function ProductPage({ params }: Props) {
   if (!res) notFound();
   const p = res.data;
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6">
       <nav aria-label="Breadcrumb" className="mb-6 text-sm text-slate-500">
-        <Link href="/products" className="hover:text-[#007cc2]">Shop</Link>
-        {p.category && <> / <Link href={`/products?category=${p.category.slug}`} className="hover:text-[#007cc2]">{p.category.name}</Link></>}
+        <Link href="/products" className="hover:text-[#e4222a]">Shop</Link>
+        {p.category && <> / <Link href={`/products?category=${p.category.slug}`} className="hover:text-[#e4222a]">{p.category.name}</Link></>}
       </nav>
       <div className="grid gap-10 lg:grid-cols-2">
         <Gallery images={p.images} name={p.name} />
@@ -36,11 +36,11 @@ export default async function ProductPage({ params }: Props) {
             {p.summary && <p className="mt-2 text-slate-600">{p.summary}</p>}
           </div>
           <ProductBuy key={p.id} options={p.variants} currency={p.currency} />
-          <Link href={`/sellers/${p.seller.slug}`} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-[#007cc2]/40">
+          <Link href={`/sellers/${p.seller.slug}`} className="flex items-center gap-3 rounded-xl bg-white p-4 transition hover:border-[#e4222a]/40">
             {p.seller.logoUrl
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={fit(p.seller.logoUrl, 120)} alt="" className="size-12 rounded-xl object-cover" />
-              : <span className="grid size-12 place-items-center rounded-xl bg-[#e8f4fb] font-bold text-[#007cc2]">{p.seller.name[0]}</span>}
+              : <span className="grid size-12 place-items-center rounded-xl bg-[#fdecec] font-bold text-[#e4222a]">{p.seller.name[0]}</span>}
             <span className="min-w-0"><span className="block text-xs text-slate-500">Sold and sent by</span><span className="block font-semibold">{p.seller.name}</span>
               {(p.seller.city || p.seller.country) && <span className="flex items-center gap-1 text-xs text-slate-500"><MapPin className="size-3" />{[p.seller.city, p.seller.country].filter(Boolean).join(", ")}</span>}</span>
           </Link>

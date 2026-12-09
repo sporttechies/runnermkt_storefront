@@ -4,10 +4,10 @@ import { ReactNode, useEffect } from "react";
 import { X } from "lucide-react";
 
 export const inputCls =
-  "mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-[#007cc2] focus:ring-4 focus:ring-[#007cc2]/15 disabled:bg-slate-50 disabled:text-slate-500";
+  "mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-[#e4222a] focus:ring-4 focus:ring-[#e4222a]/15 disabled:bg-slate-50 disabled:text-slate-500";
 export const areaCls =
-  "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-[#007cc2] focus:ring-4 focus:ring-[#007cc2]/15";
-export const primaryBtn = "rounded-xl bg-[#007cc2] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#006ba8] disabled:opacity-60";
+  "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-[#e4222a] focus:ring-4 focus:ring-[#e4222a]/15";
+export const primaryBtn = "rounded-xl bg-[#e4222a] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#bd1a21] disabled:opacity-60";
 export const ghostBtn = "rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60";
 export const dangerBtn = "rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60";
 
