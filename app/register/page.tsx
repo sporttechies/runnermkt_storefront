@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { saveToken, storeApi } from "@/lib/api";
+import { nextPath, saveToken, storeApi } from "@/lib/api";
 import { AuthCard } from "@/components/auth-card";
 import { ErrorNote, errMsg, inputCls, primaryBtn } from "@/components/modal";
 
@@ -21,7 +21,7 @@ export default function RegisterPage() {
     try {
       const r = await storeApi.register({ name: String(f.get("name") || "").trim(), email: String(f.get("email") || "").trim(), password: String(f.get("password") || ""), phone: String(f.get("phone") || "").trim() || null });
       saveToken(r.token);
-      window.location.replace("/account?welcome=1");
+      window.location.replace(nextPath("/account?welcome=1"));
     } catch (err) { setError(errMsg(err)); setBusy(false); }
   }
   return (

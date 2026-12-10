@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Dumbbell, LogIn, Menu, ShoppingCart, Star, Tag, User, UserPlus, X } from "lucide-react";
+import { ChevronDown, Dumbbell, LogIn, Menu, Package, ShoppingCart, Star, Tag, User, UserPlus, X } from "lucide-react";
 import { categoryIcon } from "@/lib/category-icon";
 import { getToken, signOut } from "@/lib/api";
+import { useCart } from "@/lib/cart";
 import { SearchBox } from "@/components/search-box";
 import { Scroller } from "@/components/scroller";
 
@@ -43,6 +44,7 @@ function AccountMenu() {
           {signedIn ? (
             <>
               <Link role="menuitem" href="/account" onClick={() => setOpen(false)} className={item}><User className="size-4" />My account</Link>
+              <Link role="menuitem" href="/orders" onClick={() => setOpen(false)} className={item}><Package className="size-4" />My orders</Link>
               <button role="menuitem" onClick={() => signOut("/")} className={`${item} w-full text-left text-brand`}><LogIn className="size-4" />Sign out</button>
             </>
           ) : (
@@ -54,6 +56,16 @@ function AccountMenu() {
         </div>
       )}
     </div>
+  );
+}
+
+function CartLink() {
+  const { count } = useCart();
+  return (
+    <Link href="/cart" aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[15px] font-medium hover:bg-slate-100">
+      <span className="relative"><ShoppingCart className="size-6" />{count > 0 && <span className="absolute -right-2 -top-2 grid min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-bold leading-5 text-white">{count > 99 ? "99+" : count}</span>}</span>
+      <span className="hidden lg:inline">Cart</span>
+    </Link>
   );
 }
 
@@ -83,7 +95,7 @@ export function SiteHeader({ categories, vendorUrl }: { categories: Cat[]; vendo
         <span className="flex-1 md:hidden" />
         <nav aria-label="Account" className="flex items-center gap-1">
           <AccountMenu />
-          <Link href="/cart" className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[15px] font-medium hover:bg-slate-100"><ShoppingCart className="size-6" /><span className="hidden lg:inline">Cart</span></Link>
+          <CartLink />
         </nav>
       </div>
       <div className="px-3 pb-2.5 md:hidden"><SearchBox /></div>
@@ -115,6 +127,7 @@ export function SiteHeader({ categories, vendorUrl }: { categories: Cat[]; vendo
             </ul>
             <p className="px-5 pb-1 pt-5 text-xs font-bold uppercase tracking-wider text-slate-400">More</p>
             <ul className="px-2 pb-6">
+              <li><Link href="/orders" onClick={() => setDrawer(false)} className="flex items-center gap-3 rounded-lg px-3 py-3 font-medium hover:bg-slate-100"><Package className="size-5 text-slate-500" />My orders</Link></li>
               <li><Link href="/account" onClick={() => setDrawer(false)} className="flex items-center gap-3 rounded-lg px-3 py-3 font-medium hover:bg-slate-100"><User className="size-5 text-slate-500" />My account</Link></li>
               <li><a href={`${vendorUrl}/register`} className="flex items-center gap-3 rounded-lg px-3 py-3 font-medium hover:bg-slate-100"><Dumbbell className="size-5 text-slate-500" />Sell on RunnerMKT</a></li>
             </ul>

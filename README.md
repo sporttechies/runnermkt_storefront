@@ -1,7 +1,7 @@
 # RunnerMKT store (public shop, port 3100)
 
 Browse products, filter and search, view sellers, and create a customer account with delivery addresses.
-The cart and checkout arrive in the next update.
+Cart, checkout (pay on delivery) and customer orders.
 
 ## Run it (PowerShell)
 
@@ -20,6 +20,6 @@ STORE_URL=http://localhost:3100
 CORS_ORIGIN=http://localhost:3100,http://localhost:3101,http://localhost:3102
 ```
 
-Then run `pnpm migrate` in the server folder (adds migration 004, customers and addresses).
+Then run `pnpm migrate` in the server folder (adds migrations 004 customers/addresses and 005 orders).
 
 Products appear only when they are published, the seller is approved, and at least one option is active.

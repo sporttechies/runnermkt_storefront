@@ -3,7 +3,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4100";
 
 export type Card = {
   id: string; slug: string; name: string; brand: string | null; summary: string | null; currency: string; featured: boolean;
-  priceFromCents: number | null; priceToCents: number | null; lowStock: boolean; compareAtCents: number | null; imageUrl: string | null; hoverImageUrl: string | null; inStock: boolean;
+  priceFromCents: number | null; priceToCents: number | null; lowStock: boolean; quickVariantId: string | null; compareAtCents: number | null; imageUrl: string | null; hoverImageUrl: string | null; inStock: boolean;
   seller: { name: string; slug: string }; category: { name: string; slug: string } | null;
 };
 export type Category = { slug: string; name: string; description: string | null; imageUrl: string | null; productCount: number };

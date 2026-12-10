@@ -1,12 +1,12 @@
 "use client";
 
 import { FormEvent, Suspense, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { MapPin, Pencil, Plus, Star, Trash2 } from "lucide-react";
-import { ApiError, getToken, saveToken, signOut, storeApi, type Address, type AddressInput, type User } from "@/lib/api";
-import { ErrorNote, Modal, Notice, errMsg, ghostBtn, inputCls, primaryBtn } from "@/components/modal";
-
-const blank: AddressInput = { label: "", recipient: "", phone: "", line1: "", line2: "", city: "", region: "", postalCode: "", country: "Kenya", isDefault: false };
+import { ApiError, getToken, saveToken, signOut, storeApi, type Address, type User } from "@/lib/api";
+import { ErrorNote, Notice, errMsg, ghostBtn, inputCls, primaryBtn } from "@/components/modal";
+import { AddressModal } from "@/components/address-modal";
 
 function Account() {
   const welcome = useSearchParams().get("welcome");
@@ -78,6 +78,8 @@ function Account() {
       {msg && <Notice message={msg} />}
       <ErrorNote message={err} />
 
+      <Link href="/orders" className="flex items-center justify-between rounded-xl bg-white p-5 font-semibold hover:shadow-md">My orders<span aria-hidden>→</span></Link>
+
       <section className="rounded-xl bg-white p-6">
         <h2 className="text-lg font-bold">Your details</h2>
         <form onSubmit={saveProfile} className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -118,36 +120,6 @@ function Account() {
 
       {editing && <AddressModal address={editing === "new" ? null : editing} first={addresses.length === 0} defaultName={user.name} defaultPhone={phone ?? ""} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await load(); }} />}
     </div>
-  );
-}
-
-function AddressModal({ address, first, defaultName, defaultPhone, onClose, onSaved }: { address: Address | null; first: boolean; defaultName: string; defaultPhone: string; onClose: () => void; onSaved: () => void }) {
-  const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget); const s = (k: string) => String(f.get(k) || "").trim();
-    const body: AddressInput = { label: s("label") || null, recipient: s("recipient"), phone: s("phone"), line1: s("line1"), line2: s("line2") || null, city: s("city"), region: s("region") || null, postalCode: s("postalCode") || null, country: s("country") || "Kenya", isDefault: f.get("isDefault") === "on" } as AddressInput;
-    setBusy(true); setError("");
-    try { address ? await storeApi.updateAddress(address.id, body) : await storeApi.addAddress(body); onSaved(); } catch (x) { setError(errMsg(x)); setBusy(false); }
-  }
-  const a = address;
-  return (
-    <Modal title={a ? "Edit address" : "Add address"} onClose={onClose}>
-      <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-        <label className="text-sm font-semibold sm:col-span-2">Label <span className="font-normal text-slate-400">(Home, Work…)</span><input name="label" defaultValue={a?.label ?? ""} className={inputCls} /></label>
-        <label className="text-sm font-semibold">Recipient<input name="recipient" required defaultValue={a?.recipient ?? defaultName} className={inputCls} /></label>
-        <label className="text-sm font-semibold">Phone<input name="phone" required defaultValue={a?.phone ?? defaultPhone} className={inputCls} /></label>
-        <label className="text-sm font-semibold sm:col-span-2">Address<input name="line1" required defaultValue={a?.line1 ?? ""} className={inputCls} /></label>
-        <label className="text-sm font-semibold sm:col-span-2">Apartment, estate <span className="font-normal text-slate-400">(optional)</span><input name="line2" defaultValue={a?.line2 ?? ""} className={inputCls} /></label>
-        <label className="text-sm font-semibold">Town or city<input name="city" required defaultValue={a?.city ?? ""} className={inputCls} /></label>
-        <label className="text-sm font-semibold">County or region<input name="region" defaultValue={a?.region ?? ""} className={inputCls} /></label>
-        <label className="text-sm font-semibold">Postal code<input name="postalCode" defaultValue={a?.postalCode ?? ""} className={inputCls} /></label>
-        <label className="text-sm font-semibold">Country<input name="country" required defaultValue={a?.country ?? "Kenya"} className={inputCls} /></label>
-        {!first && !a?.isDefault && <label className="flex items-center gap-2 text-sm font-medium sm:col-span-2"><input type="checkbox" name="isDefault" className="size-4 accent-[#e4222a]" />Use as my default address</label>}
-        <div className="sm:col-span-2"><ErrorNote message={error} /></div>
-        <div className="flex justify-end gap-2 sm:col-span-2"><button type="button" onClick={onClose} className={ghostBtn}>Cancel</button><button disabled={busy} className={primaryBtn}>{busy ? "Saving…" : "Save address"}</button></div>
-      </form>
-    </Modal>
   );
 }
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Flame, Plus } from "lucide-react";
 import type { Card } from "@/lib/server-api";
 import { formatMoney, thumb } from "@/lib/format";
+import { QuickAdd } from "@/components/quick-add";
 
 export const discountOf = (p: Card) => (p.compareAtCents && p.priceFromCents && p.compareAtCents > p.priceFromCents ? Math.round((1 - p.priceFromCents / p.compareAtCents) * 100) : 0);
 
@@ -14,11 +15,11 @@ export function ProductCard({ p, className = "" }: { p: Card; className?: string
         <span className="relative block aspect-square overflow-hidden bg-white">
           {p.imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={thumb(p.imageUrl, 500)} alt={p.name} loading="lazy" className={`absolute inset-0 size-full object-cover transition duration-300 ${p.hoverImageUrl ? "group-hover:opacity-0" : "group-hover:scale-105"}`} />
+            <img src={thumb(p.imageUrl, 500)} alt={p.name} loading="lazy" className={`absolute inset-0 size-full object-contain p-2 transition duration-300 ${p.hoverImageUrl ? "group-hover:opacity-0" : "group-hover:scale-105"}`} />
           )}
           {p.hoverImageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={thumb(p.hoverImageUrl, 500)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover opacity-0 transition duration-300 group-hover:opacity-100" />
+            <img src={thumb(p.hoverImageUrl, 500)} alt="" loading="lazy" className="absolute inset-0 size-full object-contain p-2 opacity-0 transition duration-300 group-hover:opacity-100" />
           )}
           {p.featured && p.inStock && <span className="absolute left-0 top-2 rounded-r bg-brand px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Top pick</span>}
           {!p.inStock && <span className="absolute inset-0 grid place-items-center bg-white/70 text-sm font-bold text-slate-700">Sold out</span>}
@@ -35,7 +36,8 @@ export function ProductCard({ p, className = "" }: { p: Card; className?: string
           <span className="mt-auto w-fit max-w-[calc(100%-3rem)] truncate rounded bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600">{p.seller.name}</span>
         </span>
       </Link>
-      {p.inStock && (
+      {p.inStock && p.quickVariantId && <QuickAdd variantId={p.quickVariantId} name={p.name} />}
+      {p.inStock && !p.quickVariantId && (
         <Link href={`/products/${p.slug}`} aria-label={`Choose options for ${p.name}`} className="absolute bottom-3 right-3 grid size-10 place-items-center rounded-full bg-slate-900 text-white shadow transition hover:bg-brand">
           <Plus className="size-5" />
         </Link>

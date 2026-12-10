@@ -35,7 +35,7 @@ export default async function ProductPage({ params }: Props) {
             <h1 className="mt-1 text-3xl font-extrabold leading-tight tracking-tight">{p.name}</h1>
             {p.summary && <p className="mt-2 text-slate-600">{p.summary}</p>}
           </div>
-          <ProductBuy key={p.id} options={p.variants} currency={p.currency} />
+          <ProductBuy key={p.id} options={p.variants} currency={p.currency} name={p.name} />
           <Link href={`/sellers/${p.seller.slug}`} className="flex items-center gap-3 rounded-xl bg-white p-4 transition hover:border-[#e4222a]/40">
             {p.seller.logoUrl
               // eslint-disable-next-line @next/next/no-img-element

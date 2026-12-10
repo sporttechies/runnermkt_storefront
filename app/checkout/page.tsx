@@ -1,0 +1,122 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { MapPin, Plus, Wallet } from "lucide-react";
+import { useCart } from "@/lib/cart";
+import { ApiError, getToken, priceCart, storeApi, type Address, type PricedCart } from "@/lib/api";
+import { formatMoney } from "@/lib/format";
+import { AddressModal } from "@/components/address-modal";
+import { ErrorNote, Notice, errMsg } from "@/components/modal";
+import { LineRow } from "@/app/cart/page";
+
+export default function CheckoutPage() {
+  const { items, ready, clear } = useCart();
+  const [priced, setPriced] = useState<PricedCart | null>(null);
+  const [addresses, setAddresses] = useState<Address[] | null>(null);
+  const [addressId, setAddressId] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const [needsVerify, setNeedsVerify] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const loadCart = useCallback(() => priceCart(items).then(setPriced).catch((e) => setError(errMsg(e))), [items]);
+
+  useEffect(() => {
+    if (!ready) return;
+    if (!getToken()) { window.location.replace("/login?next=/checkout"); return; }
+    if (items.length === 0) return;
+    loadCart();
+    storeApi.addresses().then((list) => { setAddresses(list); setAddressId((cur) => cur || (list.find((a) => a.isDefault) ?? list[0])?.id || ""); }).catch((e) => { if (!(e instanceof ApiError && e.status === 401)) setError(errMsg(e)); });
+  }, [ready, items.length, loadCart]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function place() {
+    setBusy(true); setError(""); setNeedsVerify(false);
+    try {
+      const order = await storeApi.placeOrder({ addressId, note: note.trim() || null, items });
+      clear();
+      window.location.replace(`/orders/${order.number}?placed=1`);
+    } catch (e) {
+      setError(errMsg(e));
+      if (e instanceof ApiError && e.code === "email_unverified") setNeedsVerify(true);
+      if (e instanceof ApiError && e.status === 409) loadCart();
+      setBusy(false);
+    }
+  }
+  async function resend() { try { await storeApi.resendVerification(); setSent(true); } catch (e) { setError(errMsg(e)); } }
+
+  if (!ready) return <p className="p-10 text-center text-slate-500">Loading…</p>;
+  if (items.length === 0) return <div className="mx-auto max-w-md px-4 py-20 text-center"><h1 className="text-2xl font-extrabold">Nothing to check out</h1><Link href="/products" className="mt-4 inline-block font-semibold text-brand hover:underline">Back to the shop</Link></div>;
+  const currency = priced?.currency ?? "KES";
+  const canPlace = !!priced && priced.groups.length > 0 && !priced.mixedCurrencies && !!addressId && !busy;
+
+  return (
+    <div className="mx-auto max-w-[1280px] px-3 py-4 sm:px-6 sm:py-5">
+      <h1 className="mb-4 text-2xl font-extrabold tracking-tight">Checkout</h1>
+      <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
+        <div className="space-y-4">
+          <section className="rounded-xl bg-white p-5">
+            <div className="flex items-center justify-between"><h2 className="text-lg font-bold">1. Delivery address</h2>
+              <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline"><Plus className="size-4" />Add new</button></div>
+            {addresses === null ? <p className="mt-3 text-sm text-slate-500">Loading…</p> : addresses.length === 0 ? (
+              <p className="mt-3 text-sm text-slate-600">You have no saved address yet. <button type="button" onClick={() => setAdding(true)} className="font-semibold text-brand hover:underline">Add one to continue</button>.</p>
+            ) : (
+              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                {addresses.map((a) => (
+                  <li key={a.id}>
+                    <label className={`block cursor-pointer rounded-xl border-2 p-4 text-sm transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-brand/25 ${addressId === a.id ? "border-brand bg-[#fdecec]" : "border-slate-200 hover:border-slate-300"}`}>
+                      <input type="radio" name="address" value={a.id} checked={addressId === a.id} onChange={() => setAddressId(a.id)} className="sr-only" />
+                      <span className="flex items-center gap-2 font-semibold"><MapPin className="size-4 text-slate-400" />{a.label || a.recipient}</span>
+                      <span className="mt-1.5 block text-slate-600">{a.recipient}<br />{a.line1}{a.line2 ? `, ${a.line2}` : ""}<br />{[a.city, a.region].filter(Boolean).join(", ")}, {a.country}<br />{a.phone}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="rounded-xl bg-white p-5">
+            <h2 className="text-lg font-bold">2. Payment</h2>
+            <label className="mt-3 flex items-start gap-3 rounded-xl border-2 border-brand bg-[#fdecec] p-4 text-sm">
+              <input type="radio" checked readOnly className="mt-1 size-4 accent-[#e4222a]" />
+              <span><span className="flex items-center gap-2 font-semibold"><Wallet className="size-4" />Pay on delivery</span><span className="mt-1 block text-slate-600">Pay the seller in cash or by mobile money when your order arrives.</span></span>
+            </label>
+          </section>
+
+          <section className="rounded-xl bg-white p-5">
+            <h2 className="text-lg font-bold">3. Your items</h2>
+            {!priced ? <p className="mt-3 text-sm text-slate-500">Checking prices…</p> : priced.groups.map((g) => (
+              <div key={g.seller.id} className="mt-3">
+                <p className="text-sm text-slate-500">Sold by <span className="font-bold text-slate-900">{g.seller.name}</span> · Delivery {g.shippingCents ? formatMoney(g.shippingCents, currency) : "free"}</p>
+                <ul className="divide-y divide-slate-100">{g.lines.map((l) => <LineRow key={l.variantId} l={l} currency={currency} />)}</ul>
+              </div>
+            ))}
+            {priced && priced.lines.some((l) => l.gone) && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Some items are no longer available. <Link href="/cart" className="font-semibold underline">Review your cart</Link>.</p>}
+            <label className="mt-4 block text-sm font-semibold">Note for the seller <span className="font-normal text-slate-400">(optional)</span>
+              <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2} placeholder="Gate code, best time to call…" className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal outline-none focus:border-brand" />
+            </label>
+          </section>
+        </div>
+
+        <aside className="h-fit rounded-xl bg-white p-5 lg:sticky lg:top-40">
+          <h2 className="text-lg font-bold">Order summary</h2>
+          {priced && (
+            <dl className="mt-4 space-y-2 text-sm">
+              <div className="flex justify-between"><dt className="text-slate-600">Items</dt><dd>{formatMoney(priced.subtotalCents, currency)}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-600">Delivery</dt><dd>{priced.shippingCents ? formatMoney(priced.shippingCents, currency) : "Free"}</dd></div>
+              <div className="flex justify-between border-t border-slate-100 pt-3 text-lg font-extrabold"><dt>To pay</dt><dd>{formatMoney(priced.totalCents, currency)}</dd></div>
+            </dl>
+          )}
+          <div className="mt-4"><ErrorNote message={error} /></div>
+          {needsVerify && (sent ? <Notice message="We sent a new confirmation email. Open it, then come back and place your order." /> : <button type="button" onClick={resend} className="mt-2 text-sm font-semibold text-brand underline">Send the confirmation email again</button>)}
+          <button type="button" disabled={!canPlace} onClick={place} className="mt-4 w-full rounded-full bg-brand py-3.5 text-sm font-bold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-slate-300">{busy ? "Placing your order…" : "Place order"}</button>
+          {!addressId && addresses !== null && <p className="mt-2 text-center text-xs text-slate-500">Add a delivery address to continue.</p>}
+          <p className="mt-3 text-center text-xs text-slate-500">By placing your order, you agree to pay the total on delivery.</p>
+        </aside>
+      </div>
+      {adding && <AddressModal address={null} first={(addresses?.length ?? 0) === 0} defaultName="" defaultPhone="" onClose={() => setAdding(false)} onSaved={(a) => { setAdding(false); setAddresses((l) => [...(l ?? []), a]); setAddressId(a.id); }} />}
+    </div>
+  );
+}

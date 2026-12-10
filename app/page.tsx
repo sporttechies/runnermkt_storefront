@@ -59,7 +59,7 @@ export default async function HomePage() {
           <div className="relative z-[1] max-w-[60%]"><p className="text-xs font-bold uppercase tracking-widest text-white/60">Everything in one place</p><h3 className="mt-1 text-2xl font-extrabold sm:text-3xl">Browse all products</h3><span className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-slate-900">Shop now <ArrowRight className="size-4" /></span></div>
           {lead?.imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={thumb(lead.imageUrl, 400)} alt="" className="absolute -right-4 top-1/2 size-48 -translate-y-1/2 rotate-6 rounded-2xl object-cover opacity-90 transition group-hover:rotate-3 sm:size-56" />
+            <img src={thumb(lead.imageUrl, 400)} alt="" className="absolute -right-4 top-1/2 size-48 -translate-y-1/2 rotate-6 rounded-2xl bg-white object-contain p-2 transition group-hover:rotate-3 sm:size-56" />
           )}
         </Link>
         <a href={`${VENDOR_URL}/register`} className="group relative flex min-h-48 items-center overflow-hidden rounded-xl bg-leaf p-6 text-white sm:p-8">

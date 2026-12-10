@@ -33,7 +33,7 @@ export function Hero({ slides }: { slides: Slide[] }) {
               <div className="relative z-[1] grid place-items-center">
                 <span className="absolute size-[85%] rounded-full bg-white/15" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.image} alt="" className="relative aspect-square w-full max-w-[320px] rounded-2xl object-cover shadow-2xl" />
+                <img src={s.image} alt="" className="relative aspect-square w-full max-w-[320px] rounded-2xl bg-white object-contain p-2 shadow-2xl" />
               </div>
             )}
           </div>
