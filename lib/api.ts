@@ -61,7 +61,7 @@ export type PricedCart = {
   subtotalCents: number; shippingCents: number; totalCents: number; currency: string; mixedCurrencies: boolean;
 };
 export type OrderItem = { id: string; name: string; label: string; imageUrl: string | null; unitPriceCents: number; quantity: number; lineTotalCents: number; productId: string | null };
-export type SellerOrder = { id: string; status: "pending" | "confirmed" | "shipped" | "delivered" | "cancelled"; subtotalCents: number; shippingCents: number; totalCents: number; seller: { id: string; name: string; slug: string }; cancelReason: string | null; cancelledBy: string | null; items: OrderItem[] };
+export type SellerOrder = { id: string; status: "pending" | "confirmed" | "shipped" | "delivered" | "cancelled"; subtotalCents: number; shippingCents: number; totalCents: number; seller: { id: string; name: string; slug: string }; cancelReason: string | null; cancelledBy: string | null; carrier: string | null; trackingRef: string | null; timeline: { status: string; by: string | null; note: string | null; at: string }[]; items: OrderItem[] };
 export type Order = {
   id: string; number: string; currency: string; paymentMethod: string; subtotalCents: number; shippingCents: number; totalCents: number; createdAt: string; note: string | null;
   contact: { name: string; email: string; phone: string };

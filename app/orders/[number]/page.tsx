@@ -8,6 +8,8 @@ import { formatMoney, thumb } from "@/lib/format";
 import { OrderStatus, orderDate } from "@/components/order-status";
 import { ErrorNote, Modal, Notice, errMsg, ghostBtn, dangerBtn } from "@/components/modal";
 
+const STEP: Record<string, string> = { pending: "Order placed", confirmed: "Seller confirmed", shipped: "On the way", delivered: "Delivered", cancelled: "Cancelled" };
+
 function OrderView() {
   const { number } = useParams<{ number: string }>();
   const placed = useSearchParams().get("placed");
@@ -68,6 +70,12 @@ function OrderView() {
             <span className="text-slate-500">Delivery {s.shippingCents ? formatMoney(s.shippingCents, order.currency) : "free"} · Total <span className="font-bold text-slate-900">{formatMoney(s.totalCents, order.currency)}</span></span>
             {s.status === "pending" && <button type="button" onClick={() => { setCancelling(s.id); setModalError(""); }} className="font-semibold text-brand hover:underline">Cancel this part</button>}
           </div>
+          {(s.carrier || s.trackingRef) && <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700"><span className="font-semibold">Delivery:</span> {[s.carrier, s.trackingRef].filter(Boolean).join(" · ")}</p>}
+          {s.timeline.length > 1 && (
+            <ol className="mt-3 space-y-1.5 border-l-2 border-slate-100 pl-4 text-sm">
+              {s.timeline.map((e, i) => <li key={i} className="relative"><span className="absolute -left-[22px] top-1.5 size-2.5 rounded-full bg-brand" /><span className="font-semibold">{STEP[e.status] ?? e.status}</span> <span className="text-slate-500">{orderDate(e.at)}</span></li>)}
+            </ol>
+          )}
           {s.status === "cancelled" && <p className="mt-2 text-sm text-slate-500">Cancelled{s.cancelledBy ? ` by ${s.cancelledBy === "customer" ? "you" : s.cancelledBy === "seller" ? "the seller" : "RunnerMKT"}` : ""}{s.cancelReason ? `: ${s.cancelReason}` : "."}</p>}
         </section>
       ))}

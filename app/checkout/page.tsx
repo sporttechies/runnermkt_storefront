@@ -16,6 +16,7 @@ export default function CheckoutPage() {
   const [addresses, setAddresses] = useState<Address[] | null>(null);
   const [addressId, setAddressId] = useState("");
   const [adding, setAdding] = useState(false);
+  const [me, setMe] = useState<{ name: string; phone: string }>({ name: "", phone: "" });
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [needsVerify, setNeedsVerify] = useState(false);
@@ -29,6 +30,7 @@ export default function CheckoutPage() {
     if (!getToken()) { window.location.replace("/login?next=/checkout"); return; }
     if (items.length === 0) return;
     loadCart();
+    storeApi.me().then((r) => setMe({ name: r.user.name, phone: r.phone ?? "" })).catch(() => {});
     storeApi.addresses().then((list) => { setAddresses(list); setAddressId((cur) => cur || (list.find((a) => a.isDefault) ?? list[0])?.id || ""); }).catch((e) => { if (!(e instanceof ApiError && e.status === 401)) setError(errMsg(e)); });
   }, [ready, items.length, loadCart]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -116,7 +118,7 @@ export default function CheckoutPage() {
           <p className="mt-3 text-center text-xs text-slate-500">By placing your order, you agree to pay the total on delivery.</p>
         </aside>
       </div>
-      {adding && <AddressModal address={null} first={(addresses?.length ?? 0) === 0} defaultName="" defaultPhone="" onClose={() => setAdding(false)} onSaved={(a) => { setAdding(false); setAddresses((l) => [...(l ?? []), a]); setAddressId(a.id); }} />}
+      {adding && <AddressModal address={null} first={(addresses?.length ?? 0) === 0} defaultName={me.name} defaultPhone={me.phone} onClose={() => setAdding(false)} onSaved={(a) => { setAdding(false); setAddresses((l) => [...(l ?? []), a]); setAddressId(a.id); }} />}
     </div>
   );
 }
