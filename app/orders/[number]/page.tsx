@@ -27,7 +27,7 @@ function OrderView() {
       <div><Link href="/orders" className="text-sm font-semibold text-brand hover:underline">← My orders</Link>
         <h1 className="mt-1 text-2xl font-extrabold tracking-tight">Order {order.number}</h1>
         <p className="text-sm text-slate-500">Placed on {orderDate(order.createdAt)}</p></div>
-      <OrderDetail order={order} onChange={setOrder} actions={actions} placed={!!placed} />
+      <OrderDetail order={order} onChange={setOrder} actions={actions} placed={!!placed} invoiceHref={order.invoice ? `/invoice/${order.number}` : undefined} />
     </div>
   );
 }

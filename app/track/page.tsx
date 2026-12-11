@@ -34,7 +34,7 @@ function Track() {
           <div><button type="button" onClick={() => { setOrder(null); }} className="text-sm font-semibold text-brand hover:underline">← Track another order</button>
             <h1 className="mt-1 text-2xl font-extrabold tracking-tight">Order {order.number}</h1>
             <p className="text-sm text-slate-500">Placed on {orderDate(order.createdAt)} · {order.contact.email}</p></div>
-          <OrderDetail order={order} onChange={setOrder} actions={actions} placed={!!placed} />
+          <OrderDetail order={order} onChange={setOrder} actions={actions} placed={!!placed} invoiceHref={order.invoice ? `/invoice/${order.number}?email=${encodeURIComponent(order.contact.email)}` : undefined} />
           <p className="text-center text-sm text-slate-500">Want to see all your orders in one place? <Link href="/register" className="font-semibold text-brand hover:underline">Create an account</Link> with the same email.</p>
         </>
       ) : (

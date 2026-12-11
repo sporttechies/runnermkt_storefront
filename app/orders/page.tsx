@@ -50,7 +50,7 @@ export default function OrdersPage() {
                   {items.length > 4 && <span className="text-sm text-slate-500">+{items.length - 4} more</span>}
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <span className="flex flex-wrap gap-1.5">{o.sellerOrders.map((s) => <OrderStatus key={s.id} status={s.status} />)}</span>
+                  <span className="flex flex-wrap gap-1.5">{o.paymentMethod !== "cod" && o.paymentStatus === "unpaid" && o.sellerOrders.some((s) => s.status !== "cancelled") && <span className="inline-block rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-800">Awaiting payment</span>}{o.sellerOrders.map((s) => <OrderStatus key={s.id} status={s.status} />)}</span>
                   <span className="font-bold">{formatMoney(o.totalCents, o.currency)}</span>
                 </div>
               </Link>

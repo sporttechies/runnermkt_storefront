@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { MapPin, Plus, Wallet } from "lucide-react";
+import { CreditCard, FileText, MapPin, Plus, Wallet } from "lucide-react";
 import { useCart } from "@/lib/cart";
-import { ApiError, getToken, guestApi, priceCart, storeApi, type Address, type PricedCart } from "@/lib/api";
+import { ApiError, getToken, guestApi, priceCart, publicApi, storeApi, type Address, type PayOption, type PaymentMethod, type PricedCart } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { AddressModal } from "@/components/address-modal";
 import { ErrorNote, Notice, errMsg, inputCls } from "@/components/modal";
@@ -22,6 +22,9 @@ export default function CheckoutPage() {
   const [adding, setAdding] = useState(false);
   const [me, setMe] = useState<{ name: string; phone: string; email: string }>({ name: "", phone: "", email: "" });
   const [note, setNote] = useState("");
+  const [methods, setMethods] = useState<PayOption[] | null>(null);
+  const [method, setMethod] = useState<PaymentMethod>("cod");
+  useEffect(() => { publicApi.paymentMethods().then((m) => { setMethods(m); setMethod((cur) => (m.some((x) => x.id === cur) ? cur : m[0]?.id ?? "cod")); }).catch(() => setMethods([{ id: "cod", label: "Pay on delivery", description: "Pay the seller in cash or by mobile money when your order arrives." }])); }, []);
   const [error, setError] = useState("");
   const [needsVerify, setNeedsVerify] = useState(false);
   const [sent, setSent] = useState(false);
@@ -50,13 +53,13 @@ export default function CheckoutPage() {
         const order = await guestApi.placeOrder({
           contact: { name: guest.name.trim(), email: guest.email.trim(), phone: guest.phone.trim() },
           address: { line1: guest.line1.trim(), line2: guest.line2.trim() || null, city: guest.city.trim(), region: guest.region.trim() || null, country: guest.country.trim() || "Kenya" },
-          note: note.trim() || null, couponCode: coupon || null, items,
+          note: note.trim() || null, couponCode: coupon || null, paymentMethod: method, items,
         });
         clear();
         window.location.replace(`/track?number=${encodeURIComponent(order.number)}&email=${encodeURIComponent(order.contact.email)}&placed=1`);
         return;
       }
-      const order = await storeApi.placeOrder({ addressId, note: note.trim() || null, couponCode: coupon || null, items });
+      const order = await storeApi.placeOrder({ addressId, note: note.trim() || null, couponCode: coupon || null, paymentMethod: method, items });
       clear();
       window.location.replace(`/orders/${order.number}?placed=1`);
     } catch (e) {
@@ -118,10 +121,17 @@ export default function CheckoutPage() {
 
           <section className="rounded-xl bg-white p-5">
             <h2 className="text-lg font-bold">2. Payment</h2>
-            <label className="mt-3 flex items-start gap-3 rounded-xl border-2 border-brand bg-[#fdecec] p-4 text-sm">
-              <input type="radio" checked readOnly className="mt-1 size-4 accent-[#e4222a]" />
-              <span><span className="flex items-center gap-2 font-semibold"><Wallet className="size-4" />Pay on delivery</span><span className="mt-1 block text-slate-600">Pay the seller in cash or by mobile money when your order arrives.</span></span>
-            </label>
+            {methods === null ? <p className="mt-3 text-sm text-slate-500">Loading…</p> : (
+              <div className="mt-3 space-y-3">
+                {methods.map((m) => (
+                  <label key={m.id} className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 text-sm transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-brand/25 ${method === m.id ? "border-brand bg-[#fdecec]" : "border-slate-200 hover:border-slate-300"}`}>
+                    <input type="radio" name="payment" value={m.id} checked={method === m.id} onChange={() => setMethod(m.id)} className="mt-1 size-4 accent-[#e4222a]" />
+                    <span><span className="flex items-center gap-2 font-semibold">{m.id === "cod" ? <Wallet className="size-4" /> : m.id === "invoice" ? <FileText className="size-4" /> : <CreditCard className="size-4" />}{m.label}</span><span className="mt-1 block text-slate-600">{m.description}</span></span>
+                  </label>
+                ))}
+                {method !== "cod" && <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">{method === "invoice" ? "You'll get an invoice with our payment details right after you place the order." : "You'll pay on the next screen right after you place the order."} Unpaid orders are cancelled after a while and the items go back on the shelf.</p>}
+              </div>
+            )}
           </section>
 
           <section className="rounded-xl bg-white p-5">
@@ -146,7 +156,7 @@ export default function CheckoutPage() {
               <div className="flex justify-between"><dt className="text-slate-600">Items</dt><dd>{formatMoney(priced.subtotalCents, currency)}</dd></div>
               <div className="flex justify-between"><dt className="text-slate-600">Delivery</dt><dd>{priced.shippingCents ? formatMoney(priced.shippingCents, currency) : "Free"}</dd></div>
               {priced.discountCents > 0 && <div className="flex justify-between text-leaf-dark"><dt>Coupon</dt><dd>-{formatMoney(priced.discountCents, currency)}</dd></div>}
-              <div className="flex justify-between border-t border-slate-100 pt-3 text-lg font-extrabold"><dt>To pay</dt><dd>{formatMoney(priced.totalCents, currency)}</dd></div>
+              <div className="flex justify-between border-t border-slate-100 pt-3 text-lg font-extrabold"><dt>{method === "cod" ? "To pay" : "Total"}</dt><dd>{formatMoney(priced.totalCents, currency)}</dd></div>
             </dl>
           )}
           {priced && priced.groups.length > 0 && <CouponBox priced={priced} />}
@@ -154,7 +164,7 @@ export default function CheckoutPage() {
           {needsVerify && (sent ? <Notice message="We sent a new confirmation email. Open it, then come back and place your order." /> : <button type="button" onClick={resend} className="mt-2 text-sm font-semibold text-brand underline">Send the confirmation email again</button>)}
           <button type="button" disabled={!canPlace} onClick={place} className="mt-4 w-full rounded-full bg-brand py-3.5 text-sm font-bold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-slate-300">{busy ? "Placing your order…" : "Place order"}</button>
           {mode === "member" && !addressId && addresses !== null && <p className="mt-2 text-center text-xs text-slate-500">Add a delivery address to continue.</p>}
-          <p className="mt-3 text-center text-xs text-slate-500">By placing your order, you agree to pay the total on delivery.</p>
+          <p className="mt-3 text-center text-xs text-slate-500">{method === "cod" ? "By placing your order, you agree to pay the total on delivery." : "You will pay for this order in the next step."}</p>
         </aside>
       </div>
       {mode === "member" && adding && <AddressModal address={null} first={(addresses?.length ?? 0) === 0} defaultName={me.name} defaultPhone={me.phone} onClose={() => setAdding(false)} onSaved={(a) => { setAdding(false); setAddresses((l) => [...(l ?? []), a]); setAddressId(a.id); }} />}

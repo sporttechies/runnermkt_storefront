@@ -6,7 +6,7 @@ type Cat = { slug: string; name: string };
 export function SiteFooter({ categories, vendorUrl }: { categories: Cat[]; vendorUrl: string }) {
   const col = "text-sm text-white/70 hover:text-white";
   return (
-    <footer className="mt-12">
+    <footer className="mt-12 print:hidden">
       <div className="border-y border-slate-200 bg-white">
         <ul className="mx-auto grid max-w-[1280px] grid-cols-2 gap-4 px-4 py-6 sm:px-6 md:grid-cols-4">
           {[[Store, "Independent sellers", "Every seller is checked first"], [ShieldCheck, "One safe checkout", "Items from many sellers, one payment"], [Truck, "Sent by the seller", "Each seller ships their own items"], [Headphones, "We're here to help", "Questions about an order? Ask us"]].map(([Icon, t, d]) => {

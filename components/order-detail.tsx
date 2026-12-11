@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Star } from "lucide-react";
+import { CheckCircle2, FileText, Smartphone, Star } from "lucide-react";
 import type { Order, OrderActions, OrderItem, SellerOrder } from "@/lib/api";
 import { formatMoney, thumb } from "@/lib/format";
 import { OrderStatus, orderDate } from "@/components/order-status";
@@ -21,7 +21,7 @@ const returnable = (s: SellerOrder) => {
 };
 
 /** The order screen shared by signed-in customers and guests: parts, tracking, cancel, review, return. */
-export function OrderDetail({ order, onChange, actions, placed }: { order: Order; onChange: (o: Order) => void; actions: OrderActions; placed?: boolean }) {
+export function OrderDetail({ order, onChange, actions, placed, invoiceHref }: { order: Order; onChange: (o: Order) => void; actions: OrderActions; placed?: boolean; invoiceHref?: string }) {
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState<OrderItem | null>(null);
   const [returning, setReturning] = useState<SellerOrder | null>(null);
@@ -31,7 +31,8 @@ export function OrderDetail({ order, onChange, actions, placed }: { order: Order
 
   return (
     <div className="space-y-4">
-      {placed && <Notice message="Thank you! Your order was placed. We emailed you a confirmation, and each seller will get started on their part." />}
+      {placed && <Notice message={order.paymentMethod === "cod" ? "Thank you! Your order was placed. We emailed you a confirmation, and each seller will get started on their part." : "Thank you! Your order was placed. We emailed you a confirmation. Complete the payment below so the sellers can get started."} />}
+      <PaymentPanel order={order} onChange={onChange} actions={actions} invoiceHref={invoiceHref} />
       {thanks && <Notice message={thanks} />}
       {order.sellerOrders.map((s) => (
         <section key={s.id} className="rounded-xl bg-white p-4 sm:p-5">
@@ -90,13 +91,13 @@ export function OrderDetail({ order, onChange, actions, placed }: { order: Order
         </section>
         <section className="rounded-xl bg-white p-5 text-sm">
           <h2 className="font-bold">Payment</h2>
-          <p className="mt-2 text-slate-600">Pay on delivery</p>
+          <p className="mt-2 text-slate-600">{{ cod: "Pay on delivery", mpesa: "M-Pesa", paystack: "Paystack", invoice: "Invoice" }[order.paymentMethod]}{order.paymentMethod !== "cod" && <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-bold ${order.paymentStatus === "paid" ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"}`}>{order.paymentStatus === "paid" ? "Paid" : "Not paid yet"}</span>}</p>
           <dl className="mt-3 space-y-1.5">
             <div className="flex justify-between"><dt className="text-slate-500">Items</dt><dd>{formatMoney(order.subtotalCents, order.currency)}</dd></div>
             <div className="flex justify-between"><dt className="text-slate-500">Delivery</dt><dd>{order.shippingCents ? formatMoney(order.shippingCents, order.currency) : "Free"}</dd></div>
             {order.discountCents > 0 && <div className="flex justify-between text-leaf-dark"><dt>Coupon {order.couponCode}</dt><dd>-{formatMoney(order.discountCents, order.currency)}</dd></div>}
             {cancelledTotal > 0 && <div className="flex justify-between"><dt className="text-slate-500">Cancelled</dt><dd>-{formatMoney(cancelledTotal, order.currency)}</dd></div>}
-            <div className="flex justify-between border-t border-slate-100 pt-2 text-base font-extrabold"><dt>To pay</dt><dd>{formatMoney(order.totalCents - cancelledTotal, order.currency)}</dd></div>
+            <div className="flex justify-between border-t border-slate-100 pt-2 text-base font-extrabold"><dt>{order.paymentStatus === "paid" ? "Paid" : "To pay"}</dt><dd>{formatMoney(order.totalCents - cancelledTotal, order.currency)}</dd></div>
           </dl>
         </section>
       </div>
@@ -186,5 +187,72 @@ function ReturnModal({ part, currency, onClose, run }: { part: SellerOrder; curr
         </>
       )}
     </Modal>
+  );
+}
+
+/** Shown on any prepaid order until it is paid: M-Pesa prompt, Paystack button, or the invoice with our bank details. */
+function PaymentPanel({ order, onChange, actions, invoiceHref }: { order: Order; onChange: (o: Order) => void; actions: OrderActions; invoiceHref?: string }) {
+  const live = order.sellerOrders.some((s) => s.status !== "cancelled");
+  const [phone, setPhone] = useState(order.contact.phone || "");
+  const [busy, setBusy] = useState(false); const [error, setError] = useState("");
+  const [ref, setRef] = useState(""); const [claimed, setClaimed] = useState(false);
+  const attempt = order.payment?.attempt;
+  const waiting = order.paymentMethod === "mpesa" && order.paymentStatus === "unpaid" && attempt?.status === "pending";
+
+  // While the M-Pesa prompt is open, ask the server every few seconds whether it was paid.
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => { actions.checkPayment().then(onChange).catch(() => {}); }, 5000);
+    return () => clearInterval(t);
+  }, [waiting, actions, onChange]);
+
+  if (order.paymentMethod === "cod" || !live) return null;
+  if (order.paymentStatus === "paid") return <p className="flex items-center gap-2 rounded-xl border border-[#d6ecdf] bg-[#eaf5ee] px-4 py-3 text-sm font-semibold text-[#1c673e]"><CheckCircle2 className="size-5" />Payment received. Thank you!{order.invoice && invoiceHref && <a href={invoiceHref} className="ml-auto underline">View receipt</a>}</p>;
+
+  const total = formatMoney(order.invoice?.amountCents ?? order.totalCents, order.currency);
+  async function run(fn: () => Promise<unknown>) { setBusy(true); setError(""); try { await fn(); } catch (e) { setError(errMsg(e)); } setBusy(false); }
+
+  return (
+    <section className="rounded-xl border-2 border-brand bg-white p-5">
+      <h2 className="text-lg font-bold">Pay for this order <span className="text-brand">{total}</span></h2>
+      {order.paymentMethod === "mpesa" && (
+        <div className="mt-3 text-sm">
+          {waiting ? (
+            <p className="flex items-start gap-2 rounded-lg bg-slate-50 p-3 text-slate-700"><Smartphone className="mt-0.5 size-5 shrink-0 text-brand" /><span><span className="font-semibold">Check your phone.</span> Enter your M-Pesa PIN to pay {total}. This page updates by itself when we receive it.</span></p>
+          ) : <p className="text-slate-600">We&apos;ll send a payment prompt to your phone. Enter your M-Pesa PIN to finish.</p>}
+          {attempt?.status === "failed" && <p role="alert" className="mt-2 text-red-600">{attempt.failure || "The last payment wasn't completed."} You can try again.</p>}
+          <div className="mt-3 flex flex-wrap items-end gap-2">
+            <label className="text-sm font-semibold">M-Pesa phone number<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="0712 345 678" className={`${inputCls} w-56`} /></label>
+            <button type="button" disabled={busy} onClick={() => run(() => actions.payMpesa(phone).then(onChange))} className={`${primaryBtn} h-11`}>{busy ? "Sending…" : waiting ? "Send the prompt again" : "Pay with M-Pesa"}</button>
+          </div>
+        </div>
+      )}
+      {order.paymentMethod === "paystack" && (
+        <div className="mt-3 text-sm">
+          <p className="text-slate-600">You&apos;ll go to Paystack&apos;s secure page to pay by card, M-Pesa or bank, then come straight back here.</p>
+          {attempt?.status === "failed" && <p role="alert" className="mt-2 text-red-600">{attempt.failure || "The last payment wasn't completed."} You can try again.</p>}
+          <button type="button" disabled={busy} onClick={() => run(async () => { const r = await actions.payPaystack(); window.location.assign(r.url); })} className={`${primaryBtn} mt-3`}>{busy ? "Opening Paystack…" : "Pay now"}</button>
+        </div>
+      )}
+      {order.paymentMethod === "invoice" && order.invoice && (
+        <div className="mt-3 text-sm">
+          <p className="text-slate-600">Invoice <span className="font-bold text-slate-900">{order.invoice.number}</span>. Pay by <span className="font-semibold">{orderDate(order.invoice.dueAt)}</span>, using the reference <span className="font-bold text-slate-900">{order.number}</span>. We start on your order as soon as we receive the money.</p>
+          <dl className="mt-3 grid gap-x-6 gap-y-1.5 rounded-lg bg-slate-50 p-3 sm:grid-cols-2">
+            {([["Bank", order.invoice.bank.bankName], ["Account name", order.invoice.bank.accountName], ["Account number", order.invoice.bank.accountNumber], ["Branch", order.invoice.bank.branch], ["SWIFT", order.invoice.bank.swift], ["M-Pesa paybill", order.invoice.bank.paybill], ["Paybill account", order.invoice.bank.paybill ? order.invoice.bank.paybillAccount : ""], ["M-Pesa till", order.invoice.bank.till]] as const).filter(([, v]) => v).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-slate-500">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
+          </dl>
+          {order.invoice.bank.instructions && <p className="mt-2 text-slate-600">{order.invoice.bank.instructions}</p>}
+          {invoiceHref && <a href={invoiceHref} className="mt-3 inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"><FileText className="size-4" />Open printable invoice</a>}
+          <div className="mt-4 border-t border-slate-100 pt-3">
+            {order.invoice.reportedAt || claimed ? <p className="text-slate-600">Thanks! We have your payment reference <span className="font-semibold">{order.invoice.customerReference || ref}</span> and will confirm your payment shortly.</p> : (
+              <form onSubmit={(e) => { e.preventDefault(); run(() => actions.claimInvoice(ref.trim()).then((o) => { onChange(o); setClaimed(true); })); }} className="flex flex-wrap items-end gap-2">
+                <label className="text-sm font-semibold">Already paid? Enter the M-Pesa code or bank slip number<input value={ref} onChange={(e) => setRef(e.target.value)} required minLength={3} maxLength={120} className={`${inputCls} w-72`} /></label>
+                <button disabled={busy} className={`${ghostBtn} h-11`}>{busy ? "Sending…" : "I have paid"}</button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+      <div className="mt-3"><ErrorNote message={error} /></div>
+    </section>
   );
 }

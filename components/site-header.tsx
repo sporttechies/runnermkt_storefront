@@ -94,7 +94,7 @@ export function SiteHeader({ categories, vendorUrl }: { categories: Cat[]; vendo
   }, [drawer]);
 
   return (
-    <header className="sticky top-0 z-40 bg-white shadow-[0_1px_4px_rgba(0,0,0,.1)]">
+    <header className="sticky top-0 z-40 bg-white print:hidden shadow-[0_1px_4px_rgba(0,0,0,.1)]">
       <div className="hidden border-b border-slate-100 bg-[#f7f7f7] md:block">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between px-4 py-1.5 text-[13px] sm:px-6">
           <a href={`${vendorUrl}/register`} className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"><Star className="size-4 fill-brand" />Sell on RunnerMKT</a>

@@ -68,8 +68,14 @@ export type SellerOrder = {
   cancelReason: string | null; cancelledBy: string | null; carrier: string | null; trackingRef: string | null; timeline: { status: string; by: string | null; note: string | null; at: string }[]; items: OrderItem[];
   returns?: ReturnRequest[]; canReturn?: boolean; canReview?: boolean; returnUntil?: string | null;
 };
+export type PaymentMethod = "cod" | "mpesa" | "paystack" | "invoice";
+export type InvoiceInfo = {
+  number: string; issuedAt: string; dueAt: string; status: "paid" | "unpaid"; paidAt: string | null; customerReference: string | null; reportedAt: string | null; amountCents?: number;
+  bank: { bankName: string; accountName: string; accountNumber: string; branch: string; swift: string; paybill: string; paybillAccount: string; till: string; instructions: string };
+};
 export type Order = {
-  id: string; number: string; currency: string; paymentMethod: string; subtotalCents: number; shippingCents: number; discountCents: number; couponCode: string | null; guest: boolean; totalCents: number; createdAt: string; note: string | null;
+  id: string; number: string; currency: string; paymentMethod: PaymentMethod; paymentStatus: "paid" | "unpaid"; paidAt: string | null;
+  invoice?: InvoiceInfo | null; payment?: { attempt: { status: "pending" | "paid" | "failed" | "cancelled"; failure: string | null; at: string } | null }; subtotalCents: number; shippingCents: number; discountCents: number; couponCode: string | null; guest: boolean; totalCents: number; createdAt: string; note: string | null;
   contact: { name: string; email: string; phone: string };
   shipTo: { recipient: string; phone: string; line1: string; line2: string | null; city: string; region: string | null; postalCode: string | null; country: string };
   sellerOrders: SellerOrder[];
@@ -88,23 +94,38 @@ export type OrderActions = {
   cancelPart: (sellerOrderId: string, reason?: string) => Promise<Order>;
   review: (b: ReviewInput) => Promise<Order>;
   returnItems: (sellerOrderId: string, b: ReturnInput) => Promise<Order>;
+  payMpesa: (phone: string) => Promise<Order>;
+  payPaystack: () => Promise<{ url: string }>;
+  checkPayment: () => Promise<Order>;
+  claimInvoice: (reference: string) => Promise<Order>;
 };
 export const customerActions = (number: string): OrderActions => ({
   cancelPart: async (id, reason) => (await request<{ data: Order }>(`/orders/${encodeURIComponent(number)}/seller-orders/${id}/cancel`, send("POST", { reason: reason || null }))).data,
   review: async (b) => (await request<{ data: Order }>(`/orders/${encodeURIComponent(number)}/reviews`, send("POST", b))).data,
   returnItems: async (id, b) => (await request<{ data: Order }>(`/orders/${encodeURIComponent(number)}/seller-orders/${id}/returns`, send("POST", b))).data,
+  payMpesa: async (phone) => (await request<{ data: Order }>(`/orders/${encodeURIComponent(number)}/pay/mpesa`, send("POST", { phone }))).data,
+  payPaystack: () => request<{ url: string }>(`/orders/${encodeURIComponent(number)}/pay/paystack`, send("POST", {})),
+  checkPayment: async () => (await request<{ data: Order }>(`/orders/${encodeURIComponent(number)}/pay/check`, send("POST", {}))).data,
+  claimInvoice: async (reference) => (await request<{ data: Order }>(`/orders/${encodeURIComponent(number)}/invoice/claim`, send("POST", { reference }))).data,
 });
 export const guestActions = (number: string, email: string): OrderActions => ({
   cancelPart: (id, reason) => pub("/track/cancel", { number, email, sellerOrderId: id, reason: reason || null }),
   review: (b) => pub("/track/reviews", { number, email, ...b }),
   returnItems: (id, b) => pub("/track/returns", { number, email, sellerOrderId: id, ...b }),
+  payMpesa: (phone) => pub("/track/pay/mpesa", { number, email, phone }),
+  payPaystack: () => request<{ url: string }>("/track/pay/paystack", send("POST", { number, email }), "/api/public"),
+  checkPayment: () => pub("/track/pay/check", { number, email }),
+  claimInvoice: (reference) => pub("/track/invoice-claim", { number, email, reference }),
 });
 export const guestApi = {
-  placeOrder: (b: { contact: GuestContact; address: GuestAddress; note?: string | null; couponCode?: string | null; items: { variantId: string; quantity: number }[] }) => pub("/orders", b),
+  placeOrder: (b: { contact: GuestContact; address: GuestAddress; note?: string | null; couponCode?: string | null; paymentMethod?: PaymentMethod; items: { variantId: string; quantity: number }[] }) => pub("/orders", b),
   track: (number: string, email: string) => pub("/track", { number, email }),
 };
+export type PayOption = { id: PaymentMethod; label: string; description: string };
 export type ReviewRow = { id: string; rating: number; title: string | null; body: string | null; author: string; createdAt: string; reply: string | null };
 export const publicApi = {
+  paymentMethods: async () => (await request<{ data: PayOption[] }>("/payment-methods", {}, "/api/public")).data,
+  verifyPaystack: (reference: string) => request<{ number: string; paid: boolean }>("/payments/paystack/verify", send("POST", { reference }), "/api/public"),
   reviews: (slug: string, page = 1) => request<{ rating: { avg: number | null; count: number; counts: number[] }; data: ReviewRow[]; page: number; pages: number }>(`/products/${encodeURIComponent(slug)}/reviews?page=${page}`, {}, "/api/public"),
   byIds: (ids: string[]) => request<{ data: import("@/lib/server-api").Card[] }>(`/products?ids=${ids.join(",")}&limit=60`, {}, "/api/public"),
 };
@@ -114,7 +135,7 @@ export const storeApi = {
   wishlistAdd: (id: string) => request(`/wishlist/${id}`, send("PUT")),
   wishlistRemove: (id: string) => request(`/wishlist/${id}`, send("DELETE")),
   wishlistMerge: async (ids: string[]) => (await request<{ ids: string[] }>("/wishlist/merge", send("POST", { ids }))).ids,
-  placeOrder: async (b: { addressId: string; note?: string | null; couponCode?: string | null; items: { variantId: string; quantity: number }[] }) => (await request<{ data: Order }>("/orders", send("POST", b))).data,
+  placeOrder: async (b: { addressId: string; note?: string | null; couponCode?: string | null; paymentMethod?: PaymentMethod; items: { variantId: string; quantity: number }[] }) => (await request<{ data: Order }>("/orders", send("POST", b))).data,
   orders: async () => (await request<{ data: Order[] }>("/orders")).data,
   order: async (number: string) => (await request<{ data: Order }>(`/orders/${encodeURIComponent(number)}`)).data,
   register: (b: { name: string; email: string; password: string; phone?: string | null }) => request<{ token: string; user: User }>("/register", send("POST", b)),
