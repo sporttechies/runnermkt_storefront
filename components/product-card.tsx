@@ -3,6 +3,8 @@ import { Flame, Plus } from "lucide-react";
 import type { Card } from "@/lib/server-api";
 import { formatMoney, thumb } from "@/lib/format";
 import { QuickAdd } from "@/components/quick-add";
+import { WishHeart } from "@/components/wish-heart";
+import { Stars } from "@/components/stars";
 
 export const discountOf = (p: Card) => (p.compareAtCents && p.priceFromCents && p.compareAtCents > p.priceFromCents ? Math.round((1 - p.priceFromCents / p.compareAtCents) * 100) : 0);
 
@@ -26,6 +28,7 @@ export function ProductCard({ p, className = "" }: { p: Card; className?: string
         </span>
         <span className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-2.5">
           <span className="line-clamp-2 min-h-[2.5rem] text-[15px] leading-5 text-slate-800">{p.name}</span>
+          {p.ratingCount > 0 && p.ratingAvg != null && <span className="flex items-center gap-1 text-xs text-slate-500"><Stars value={p.ratingAvg} size="size-3.5" />({p.ratingCount})</span>}
           {p.priceFromCents != null && (
             <span className="mt-1 text-lg font-bold leading-6 text-slate-950">{range && <span className="mr-1 text-sm font-medium text-slate-500">From</span>}{formatMoney(p.priceFromCents, p.currency)}</span>
           )}
@@ -36,6 +39,7 @@ export function ProductCard({ p, className = "" }: { p: Card; className?: string
           <span className="mt-auto w-fit max-w-[calc(100%-3rem)] truncate rounded bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600">{p.seller.name}</span>
         </span>
       </Link>
+      <WishHeart productId={p.id} name={p.name} />
       {p.inStock && p.quickVariantId && <QuickAdd variantId={p.quickVariantId} name={p.name} />}
       {p.inStock && !p.quickVariantId && (
         <Link href={`/products/${p.slug}`} aria-label={`Choose options for ${p.name}`} className="absolute bottom-3 right-3 grid size-10 place-items-center rounded-full bg-slate-900 text-white shadow transition hover:bg-brand">

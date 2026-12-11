@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { MapPin } from "lucide-react";
 import { Gallery } from "@/components/gallery";
+import { ProductReviews } from "@/components/product-reviews";
+import { WishHeart } from "@/components/wish-heart";
+import { Stars } from "@/components/stars";
 import { ProductBuy } from "@/components/product-buy";
 import { ProductGrid } from "@/components/product-card";
 import { api, type ProductDetail } from "@/lib/server-api";
@@ -33,9 +36,13 @@ export default async function ProductPage({ params }: Props) {
           <div>
             {p.brand && <p className="text-sm font-semibold text-slate-500">{p.brand}</p>}
             <h1 className="mt-1 text-3xl font-extrabold leading-tight tracking-tight">{p.name}</h1>
+            {p.rating.count > 0 && p.rating.avg != null && (
+              <a href="#reviews" className="mt-2 inline-flex items-center gap-2 text-sm text-slate-600 hover:text-brand"><Stars value={p.rating.avg} /><span className="font-semibold">{p.rating.avg.toFixed(1)}</span><span>({p.rating.count} review{p.rating.count === 1 ? "" : "s"})</span></a>
+            )}
             {p.summary && <p className="mt-2 text-slate-600">{p.summary}</p>}
           </div>
           <ProductBuy key={p.id} options={p.variants} currency={p.currency} name={p.name} />
+          <WishHeart productId={p.id} name={p.name} variant="button" />
           <Link href={`/sellers/${p.seller.slug}`} className="flex items-center gap-3 rounded-xl bg-white p-4 transition hover:border-[#e4222a]/40">
             {p.seller.logoUrl
               // eslint-disable-next-line @next/next/no-img-element
@@ -48,6 +55,7 @@ export default async function ProductPage({ params }: Props) {
           {p.tags.length > 0 && <ul className="flex flex-wrap gap-2">{p.tags.map((t) => <li key={t}><Link href={`/products?q=${encodeURIComponent(t)}`} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200">{t}</Link></li>)}</ul>}
         </div>
       </div>
+      <ProductReviews slug={p.slug} rating={p.rating} initial={p.reviews} />
       {p.related.length > 0 && <section className="mt-16"><h2 className="text-2xl font-extrabold tracking-tight">You might also like</h2><div className="mt-5"><ProductGrid items={p.related} /></div></section>}
     </div>
   );

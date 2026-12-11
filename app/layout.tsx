@@ -3,6 +3,7 @@ import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { CartProvider } from "@/lib/cart";
+import { WishlistProvider } from "@/lib/wishlist";
 import { api, siteStatus, type Category } from "@/lib/server-api";
 
 export const metadata: Metadata = {
@@ -21,11 +22,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en">
       <body className="font-sans antialiased">
         {status?.announcement && <p role="status" className={`px-4 py-2 text-center text-sm font-semibold ${LEVEL[status.announcement.level] ?? LEVEL.info}`}>{status.announcement.message}</p>}
-        <CartProvider>
+        <CartProvider><WishlistProvider>
           <SiteHeader categories={categories} vendorUrl={VENDOR_URL} />
           <main className="min-h-[70vh]">{children}</main>
           <SiteFooter categories={categories} vendorUrl={VENDOR_URL} />
-        </CartProvider>
+        </WishlistProvider></CartProvider>
       </body>
     </html>
   );

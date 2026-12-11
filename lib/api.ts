@@ -56,25 +56,67 @@ export type CartLine = {
   variantId: string; quantity: number; gone?: boolean; available?: number; productId?: string; slug?: string; name?: string; label?: string; imageUrl?: string | null; currency?: string;
   priceCents?: number; compareAtCents?: number | null; seller?: { id: string; slug: string; name: string };
 };
+export type CouponInfo = { code: string; description?: string | null; discountCents?: number; error?: string };
 export type PricedCart = {
   lines: CartLine[]; groups: { seller: { id: string; slug: string; name: string }; lines: CartLine[]; subtotalCents: number; shippingCents: number; totalCents: number }[];
-  subtotalCents: number; shippingCents: number; totalCents: number; currency: string; mixedCurrencies: boolean;
+  subtotalCents: number; shippingCents: number; discountCents: number; coupon: CouponInfo | null; totalCents: number; currency: string; mixedCurrencies: boolean;
 };
-export type OrderItem = { id: string; name: string; label: string; imageUrl: string | null; unitPriceCents: number; quantity: number; lineTotalCents: number; productId: string | null };
-export type SellerOrder = { id: string; status: "pending" | "confirmed" | "shipped" | "delivered" | "cancelled"; subtotalCents: number; shippingCents: number; totalCents: number; seller: { id: string; name: string; slug: string }; cancelReason: string | null; cancelledBy: string | null; carrier: string | null; trackingRef: string | null; timeline: { status: string; by: string | null; note: string | null; at: string }[]; items: OrderItem[] };
+export type OrderItem = { id: string; name: string; label: string; imageUrl: string | null; unitPriceCents: number; quantity: number; lineTotalCents: number; productId: string | null; reviewed?: boolean };
+export type ReturnRequest = { id: string; status: "requested" | "approved" | "rejected" | "received" | "refunded"; reason: string; reasonLabel: string; details: string | null; refundCents: number; responseNote: string | null; createdAt: string; items: { orderItemId: string; name: string; label: string; quantity: number }[] };
+export type SellerOrder = {
+  id: string; status: "pending" | "confirmed" | "shipped" | "delivered" | "cancelled"; subtotalCents: number; shippingCents: number; discountCents: number; totalCents: number; seller: { id: string; name: string; slug: string };
+  cancelReason: string | null; cancelledBy: string | null; carrier: string | null; trackingRef: string | null; timeline: { status: string; by: string | null; note: string | null; at: string }[]; items: OrderItem[];
+  returns?: ReturnRequest[]; canReturn?: boolean; canReview?: boolean; returnUntil?: string | null;
+};
 export type Order = {
-  id: string; number: string; currency: string; paymentMethod: string; subtotalCents: number; shippingCents: number; totalCents: number; createdAt: string; note: string | null;
+  id: string; number: string; currency: string; paymentMethod: string; subtotalCents: number; shippingCents: number; discountCents: number; couponCode: string | null; guest: boolean; totalCents: number; createdAt: string; note: string | null;
   contact: { name: string; email: string; phone: string };
   shipTo: { recipient: string; phone: string; line1: string; line2: string | null; city: string; region: string | null; postalCode: string | null; country: string };
   sellerOrders: SellerOrder[];
 };
-export const priceCart = (items: { variantId: string; quantity: number }[]) => request<PricedCart>("/cart", send("POST", { items }), "/api/public");
+export const priceCart = (items: { variantId: string; quantity: number }[], couponCode?: string | null, email?: string | null) =>
+  request<PricedCart>("/cart", send("POST", { items, couponCode: couponCode || undefined, email: email || undefined }), "/api/public");
+
+export type ReviewInput = { productId: string; rating: number; title?: string | null; body?: string | null };
+export type ReturnInput = { reason: string; details?: string | null; items: { orderItemId: string; quantity: number }[] };
+export type GuestContact = { name: string; email: string; phone: string };
+export type GuestAddress = { line1: string; line2?: string | null; city: string; region?: string | null; postalCode?: string | null; country: string };
+const pub = (path: string, body: unknown) => request<{ data: Order }>(path, send("POST", body), "/api/public").then((r) => r.data);
+
+/** What a buyer can do on an order. Signed-in customers and guests (number + email) share one screen, so both have this shape. */
+export type OrderActions = {
+  cancelPart: (sellerOrderId: string, reason?: string) => Promise<Order>;
+  review: (b: ReviewInput) => Promise<Order>;
+  returnItems: (sellerOrderId: string, b: ReturnInput) => Promise<Order>;
+};
+export const customerActions = (number: string): OrderActions => ({
+  cancelPart: async (id, reason) => (await request<{ data: Order }>(`/orders/${encodeURIComponent(number)}/seller-orders/${id}/cancel`, send("POST", { reason: reason || null }))).data,
+  review: async (b) => (await request<{ data: Order }>(`/orders/${encodeURIComponent(number)}/reviews`, send("POST", b))).data,
+  returnItems: async (id, b) => (await request<{ data: Order }>(`/orders/${encodeURIComponent(number)}/seller-orders/${id}/returns`, send("POST", b))).data,
+});
+export const guestActions = (number: string, email: string): OrderActions => ({
+  cancelPart: (id, reason) => pub("/track/cancel", { number, email, sellerOrderId: id, reason: reason || null }),
+  review: (b) => pub("/track/reviews", { number, email, ...b }),
+  returnItems: (id, b) => pub("/track/returns", { number, email, sellerOrderId: id, ...b }),
+});
+export const guestApi = {
+  placeOrder: (b: { contact: GuestContact; address: GuestAddress; note?: string | null; couponCode?: string | null; items: { variantId: string; quantity: number }[] }) => pub("/orders", b),
+  track: (number: string, email: string) => pub("/track", { number, email }),
+};
+export type ReviewRow = { id: string; rating: number; title: string | null; body: string | null; author: string; createdAt: string; reply: string | null };
+export const publicApi = {
+  reviews: (slug: string, page = 1) => request<{ rating: { avg: number | null; count: number; counts: number[] }; data: ReviewRow[]; page: number; pages: number }>(`/products/${encodeURIComponent(slug)}/reviews?page=${page}`, {}, "/api/public"),
+  byIds: (ids: string[]) => request<{ data: import("@/lib/server-api").Card[] }>(`/products?ids=${ids.join(",")}&limit=60`, {}, "/api/public"),
+};
 
 export const storeApi = {
-  placeOrder: async (b: { addressId: string; note?: string | null; items: { variantId: string; quantity: number }[] }) => (await request<{ data: Order }>("/orders", send("POST", b))).data,
+  wishlistIds: async () => (await request<{ ids: string[] }>("/wishlist")).ids,
+  wishlistAdd: (id: string) => request(`/wishlist/${id}`, send("PUT")),
+  wishlistRemove: (id: string) => request(`/wishlist/${id}`, send("DELETE")),
+  wishlistMerge: async (ids: string[]) => (await request<{ ids: string[] }>("/wishlist/merge", send("POST", { ids }))).ids,
+  placeOrder: async (b: { addressId: string; note?: string | null; couponCode?: string | null; items: { variantId: string; quantity: number }[] }) => (await request<{ data: Order }>("/orders", send("POST", b))).data,
   orders: async () => (await request<{ data: Order[] }>("/orders")).data,
   order: async (number: string) => (await request<{ data: Order }>(`/orders/${encodeURIComponent(number)}`)).data,
-  cancelPart: async (number: string, sellerOrderId: string, reason?: string) => (await request<{ data: Order }>(`/orders/${encodeURIComponent(number)}/seller-orders/${sellerOrderId}/cancel`, send("POST", { reason: reason || null }))).data,
   register: (b: { name: string; email: string; password: string; phone?: string | null }) => request<{ token: string; user: User }>("/register", send("POST", b)),
   login: (email: string, password: string) => request<{ token: string; user: User }>("/login", send("POST", { email, password, audience: "customer" }), "/api/auth"),
   me: () => request<{ user: User; phone: string | null }>("/me"),

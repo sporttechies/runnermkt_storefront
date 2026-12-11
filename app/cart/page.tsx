@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { useCart } from "@/lib/cart";
+import { CouponBox } from "@/components/coupon-box";
 import { priceCart, type CartLine, type PricedCart } from "@/lib/api";
 import { formatMoney, thumb } from "@/lib/format";
 
@@ -41,7 +42,7 @@ export function LineRow({ l, currency, onQty, onRemove }: { l: CartLine; currenc
 }
 
 export default function CartPage() {
-  const { items, ready, setQuantity, remove } = useCart();
+  const { items, ready, setQuantity, remove, coupon } = useCart();
   const [priced, setPriced] = useState<PricedCart | null>(null);
   const [error, setError] = useState("");
 
@@ -50,10 +51,10 @@ export default function CartPage() {
     if (items.length === 0) { setPriced(null); return; }
     let live = true;
     const t = setTimeout(() => {
-      priceCart(items).then((p) => { if (live) { setPriced(p); setError(""); } }).catch((e) => live && setError(e instanceof Error ? e.message : "We couldn't update your cart."));
+      priceCart(items, coupon).then((p) => { if (live) { setPriced(p); setError(""); } }).catch((e) => live && setError(e instanceof Error ? e.message : "We couldn't update your cart."));
     }, 150);
     return () => { live = false; clearTimeout(t); };
-  }, [items, ready]);
+  }, [items, ready, coupon]);
 
   if (!ready) return <p className="p-10 text-center text-slate-500">Loading…</p>;
   if (items.length === 0) {
@@ -97,9 +98,11 @@ export default function CartPage() {
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-slate-600">Items</dt><dd>{formatMoney(priced.subtotalCents, currency)}</dd></div>
               <div className="flex justify-between"><dt className="text-slate-600">Delivery</dt><dd>{priced.shippingCents ? formatMoney(priced.shippingCents, currency) : "Free"}</dd></div>
+              {priced.discountCents > 0 && <div className="flex justify-between text-leaf-dark"><dt>Coupon</dt><dd>-{formatMoney(priced.discountCents, currency)}</dd></div>}
               <div className="flex justify-between border-t border-slate-100 pt-3 text-lg font-extrabold"><dt>Total</dt><dd>{formatMoney(priced.totalCents, currency)}</dd></div>
             </dl>
           )}
+          {priced && priced.groups.length > 0 && <CouponBox priced={priced} />}
           {priced?.mixedCurrencies && <p className="mt-3 text-sm text-red-600">Your cart has items priced in different currencies. Please order them separately.</p>}
           {priced && priced.groups.length > 0 && !priced.mixedCurrencies
             ? <Link href="/checkout" className="mt-5 block rounded-full bg-brand py-3.5 text-center text-sm font-bold text-white hover:bg-brand-dark">Checkout ({formatMoney(priced.totalCents, currency)})</Link>

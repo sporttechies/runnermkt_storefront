@@ -5,9 +5,10 @@ import Link from "next/link";
 import { CheckCircle2, X } from "lucide-react";
 
 export type CartItem = { variantId: string; quantity: number };
-type Ctx = { items: CartItem[]; count: number; ready: boolean; add: (variantId: string, quantity?: number, label?: string) => void; setQuantity: (variantId: string, quantity: number) => void; remove: (variantId: string) => void; clear: () => void };
+type Ctx = { coupon: string; setCoupon: (code: string) => void; items: CartItem[]; count: number; ready: boolean; add: (variantId: string, quantity?: number, label?: string) => void; setQuantity: (variantId: string, quantity: number) => void; remove: (variantId: string) => void; clear: () => void };
 
 const KEY = "runnermkt_cart";
+const COUPON_KEY = "runnermkt_coupon";
 const MAX = 99;
 const CartContext = createContext<Ctx | null>(null);
 
@@ -22,11 +23,13 @@ function read(): CartItem[] {
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [ready, setReady] = useState(false);
+  const [coupon, setCouponState] = useState("");
   const [toast, setToast] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     setItems(read()); setReady(true);
+    try { setCouponState(localStorage.getItem(COUPON_KEY) || ""); } catch { /* private mode */ }
     const sync = (e: StorageEvent) => e.key === KEY && setItems(read());
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
@@ -43,9 +46,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [save]);
   const setQuantity = useCallback((variantId: string, quantity: number) => save(read().map((i) => (i.variantId === variantId ? { ...i, quantity: Math.max(1, Math.min(MAX, quantity)) } : i))), [save]);
   const remove = useCallback((variantId: string) => save(read().filter((i) => i.variantId !== variantId)), [save]);
-  const clear = useCallback(() => save([]), [save]);
+  const clear = useCallback(() => { save([]); try { localStorage.removeItem(COUPON_KEY); } catch { /* ignore */ } setCouponState(""); }, [save]);
+  const setCoupon = useCallback((code: string) => { setCouponState(code); try { code ? localStorage.setItem(COUPON_KEY, code) : localStorage.removeItem(COUPON_KEY); } catch { /* ignore */ } }, []);
 
-  const value = useMemo<Ctx>(() => ({ items, count: items.reduce((n, i) => n + i.quantity, 0), ready, add, setQuantity, remove, clear }), [items, ready, add, setQuantity, remove, clear]);
+  const value = useMemo<Ctx>(() => ({ coupon, setCoupon, items, count: items.reduce((n, i) => n + i.quantity, 0), ready, add, setQuantity, remove, clear }), [coupon, setCoupon, items, ready, add, setQuantity, remove, clear]);
   return (
     <CartContext.Provider value={value}>
       {children}

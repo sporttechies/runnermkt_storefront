@@ -4,40 +4,59 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { MapPin, Plus, Wallet } from "lucide-react";
 import { useCart } from "@/lib/cart";
-import { ApiError, getToken, priceCart, storeApi, type Address, type PricedCart } from "@/lib/api";
+import { ApiError, getToken, guestApi, priceCart, storeApi, type Address, type PricedCart } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { AddressModal } from "@/components/address-modal";
-import { ErrorNote, Notice, errMsg } from "@/components/modal";
+import { ErrorNote, Notice, errMsg, inputCls } from "@/components/modal";
+import { CouponBox } from "@/components/coupon-box";
 import { LineRow } from "@/app/cart/page";
 
 export default function CheckoutPage() {
-  const { items, ready, clear } = useCart();
+  const { items, ready, clear, coupon } = useCart();
+  const [mode, setMode] = useState<"loading" | "member" | "guest">("loading");
+  const [guest, setGuest] = useState({ name: "", email: "", phone: "", line1: "", line2: "", city: "", region: "", country: "Kenya" });
+  const g = (k: keyof typeof guest) => ({ value: guest[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setGuest({ ...guest, [k]: e.target.value }) });
   const [priced, setPriced] = useState<PricedCart | null>(null);
   const [addresses, setAddresses] = useState<Address[] | null>(null);
   const [addressId, setAddressId] = useState("");
   const [adding, setAdding] = useState(false);
-  const [me, setMe] = useState<{ name: string; phone: string }>({ name: "", phone: "" });
+  const [me, setMe] = useState<{ name: string; phone: string; email: string }>({ name: "", phone: "", email: "" });
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [needsVerify, setNeedsVerify] = useState(false);
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const loadCart = useCallback(() => priceCart(items).then(setPriced).catch((e) => setError(errMsg(e))), [items]);
+  const guestEmail = mode === "guest" ? guest.email : "";
+  const loadCart = useCallback(() => priceCart(items, coupon, guestEmail || me.email).then(setPriced).catch((e) => setError(errMsg(e))), [items, coupon, guestEmail, me.email]);
 
   useEffect(() => {
     if (!ready) return;
-    if (!getToken()) { window.location.replace("/login?next=/checkout"); return; }
+    const signedIn = !!getToken();
+    setMode(signedIn ? "member" : "guest");
     if (items.length === 0) return;
     loadCart();
-    storeApi.me().then((r) => setMe({ name: r.user.name, phone: r.phone ?? "" })).catch(() => {});
+    if (!signedIn) return;
+    storeApi.me().then((r) => setMe({ name: r.user.name, phone: r.phone ?? "", email: r.user.email })).catch(() => {});
     storeApi.addresses().then((list) => { setAddresses(list); setAddressId((cur) => cur || (list.find((a) => a.isDefault) ?? list[0])?.id || ""); }).catch((e) => { if (!(e instanceof ApiError && e.status === 401)) setError(errMsg(e)); });
   }, [ready, items.length, loadCart]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The coupon check depends on the email (a code can be once per customer), so re-price once a guest has typed theirs.
+  useEffect(() => { if (mode !== "guest" || !coupon || !/^\S+@\S+\.\S+$/.test(guest.email)) return; const t = setTimeout(loadCart, 500); return () => clearTimeout(t); }, [guest.email]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function place() {
     setBusy(true); setError(""); setNeedsVerify(false);
     try {
-      const order = await storeApi.placeOrder({ addressId, note: note.trim() || null, items });
+      if (mode === "guest") {
+        const order = await guestApi.placeOrder({
+          contact: { name: guest.name.trim(), email: guest.email.trim(), phone: guest.phone.trim() },
+          address: { line1: guest.line1.trim(), line2: guest.line2.trim() || null, city: guest.city.trim(), region: guest.region.trim() || null, country: guest.country.trim() || "Kenya" },
+          note: note.trim() || null, couponCode: coupon || null, items,
+        });
+        clear();
+        window.location.replace(`/track?number=${encodeURIComponent(order.number)}&email=${encodeURIComponent(order.contact.email)}&placed=1`);
+        return;
+      }
+      const order = await storeApi.placeOrder({ addressId, note: note.trim() || null, couponCode: coupon || null, items });
       clear();
       window.location.replace(`/orders/${order.number}?placed=1`);
     } catch (e) {
@@ -49,16 +68,33 @@ export default function CheckoutPage() {
   }
   async function resend() { try { await storeApi.resendVerification(); setSent(true); } catch (e) { setError(errMsg(e)); } }
 
-  if (!ready) return <p className="p-10 text-center text-slate-500">Loading…</p>;
+  if (!ready || mode === "loading") return <p className="p-10 text-center text-slate-500">Loading…</p>;
   if (items.length === 0) return <div className="mx-auto max-w-md px-4 py-20 text-center"><h1 className="text-2xl font-extrabold">Nothing to check out</h1><Link href="/products" className="mt-4 inline-block font-semibold text-brand hover:underline">Back to the shop</Link></div>;
   const currency = priced?.currency ?? "KES";
-  const canPlace = !!priced && priced.groups.length > 0 && !priced.mixedCurrencies && !!addressId && !busy;
+  const guestOk = mode === "guest" && guest.name.trim().length > 1 && /^\S+@\S+\.\S+$/.test(guest.email.trim()) && guest.phone.trim().length > 4 && guest.line1.trim().length > 2 && guest.city.trim().length > 1;
+  const canPlace = !!priced && priced.groups.length > 0 && !priced.mixedCurrencies && (mode === "guest" ? guestOk : !!addressId) && !busy;
 
   return (
     <div className="mx-auto max-w-[1280px] px-3 py-4 sm:px-6 sm:py-5">
       <h1 className="mb-4 text-2xl font-extrabold tracking-tight">Checkout</h1>
       <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
         <div className="space-y-4">
+          {mode === "guest" ? (
+          <section className="rounded-xl bg-white p-5">
+            <h2 className="text-lg font-bold">1. Your details and delivery address</h2>
+            <p className="mt-1 text-sm text-slate-600">No account needed. Already have one? <Link href="/login?next=/checkout" className="font-semibold text-brand hover:underline">Sign in</Link> for faster checkout.</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-semibold">Full name<input {...g("name")} autoComplete="name" required className={inputCls} /></label>
+              <label className="text-sm font-semibold">Phone<input {...g("phone")} type="tel" autoComplete="tel" required className={inputCls} /></label>
+              <label className="text-sm font-semibold sm:col-span-2">Email <span className="font-normal text-slate-400">(we send your confirmation and tracking link here)</span><input {...g("email")} type="email" autoComplete="email" required className={inputCls} /></label>
+              <label className="text-sm font-semibold sm:col-span-2">Delivery address<input {...g("line1")} autoComplete="address-line1" required className={inputCls} /></label>
+              <label className="text-sm font-semibold sm:col-span-2">Apartment, estate <span className="font-normal text-slate-400">(optional)</span><input {...g("line2")} autoComplete="address-line2" className={inputCls} /></label>
+              <label className="text-sm font-semibold">Town or city<input {...g("city")} autoComplete="address-level2" required className={inputCls} /></label>
+              <label className="text-sm font-semibold">County or region<input {...g("region")} autoComplete="address-level1" className={inputCls} /></label>
+              <label className="text-sm font-semibold">Country<input {...g("country")} autoComplete="country-name" required className={inputCls} /></label>
+            </div>
+          </section>
+          ) : (
           <section className="rounded-xl bg-white p-5">
             <div className="flex items-center justify-between"><h2 className="text-lg font-bold">1. Delivery address</h2>
               <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline"><Plus className="size-4" />Add new</button></div>
@@ -78,6 +114,7 @@ export default function CheckoutPage() {
               </ul>
             )}
           </section>
+          )}
 
           <section className="rounded-xl bg-white p-5">
             <h2 className="text-lg font-bold">2. Payment</h2>
@@ -108,17 +145,19 @@ export default function CheckoutPage() {
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-slate-600">Items</dt><dd>{formatMoney(priced.subtotalCents, currency)}</dd></div>
               <div className="flex justify-between"><dt className="text-slate-600">Delivery</dt><dd>{priced.shippingCents ? formatMoney(priced.shippingCents, currency) : "Free"}</dd></div>
+              {priced.discountCents > 0 && <div className="flex justify-between text-leaf-dark"><dt>Coupon</dt><dd>-{formatMoney(priced.discountCents, currency)}</dd></div>}
               <div className="flex justify-between border-t border-slate-100 pt-3 text-lg font-extrabold"><dt>To pay</dt><dd>{formatMoney(priced.totalCents, currency)}</dd></div>
             </dl>
           )}
+          {priced && priced.groups.length > 0 && <CouponBox priced={priced} />}
           <div className="mt-4"><ErrorNote message={error} /></div>
           {needsVerify && (sent ? <Notice message="We sent a new confirmation email. Open it, then come back and place your order." /> : <button type="button" onClick={resend} className="mt-2 text-sm font-semibold text-brand underline">Send the confirmation email again</button>)}
           <button type="button" disabled={!canPlace} onClick={place} className="mt-4 w-full rounded-full bg-brand py-3.5 text-sm font-bold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-slate-300">{busy ? "Placing your order…" : "Place order"}</button>
-          {!addressId && addresses !== null && <p className="mt-2 text-center text-xs text-slate-500">Add a delivery address to continue.</p>}
+          {mode === "member" && !addressId && addresses !== null && <p className="mt-2 text-center text-xs text-slate-500">Add a delivery address to continue.</p>}
           <p className="mt-3 text-center text-xs text-slate-500">By placing your order, you agree to pay the total on delivery.</p>
         </aside>
       </div>
-      {adding && <AddressModal address={null} first={(addresses?.length ?? 0) === 0} defaultName={me.name} defaultPhone={me.phone} onClose={() => setAdding(false)} onSaved={(a) => { setAdding(false); setAddresses((l) => [...(l ?? []), a]); setAddressId(a.id); }} />}
+      {mode === "member" && adding && <AddressModal address={null} first={(addresses?.length ?? 0) === 0} defaultName={me.name} defaultPhone={me.phone} onClose={() => setAdding(false)} onSaved={(a) => { setAdding(false); setAddresses((l) => [...(l ?? []), a]); setAddressId(a.id); }} />}
     </div>
   );
 }

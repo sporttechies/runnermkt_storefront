@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Dumbbell, LogIn, Menu, Package, ShoppingCart, Star, Tag, User, UserPlus, X } from "lucide-react";
+import { ChevronDown, Dumbbell, Heart, LogIn, Menu, Package, PackageSearch, ShoppingCart, Star, Tag, User, UserPlus, X } from "lucide-react";
 import { categoryIcon } from "@/lib/category-icon";
 import { getToken, signOut } from "@/lib/api";
 import { useCart } from "@/lib/cart";
+import { useWishlist } from "@/lib/wishlist";
 import { SearchBox } from "@/components/search-box";
 import { Scroller } from "@/components/scroller";
 
@@ -45,17 +46,30 @@ function AccountMenu() {
             <>
               <Link role="menuitem" href="/account" onClick={() => setOpen(false)} className={item}><User className="size-4" />My account</Link>
               <Link role="menuitem" href="/orders" onClick={() => setOpen(false)} className={item}><Package className="size-4" />My orders</Link>
+              <Link role="menuitem" href="/wishlist" onClick={() => setOpen(false)} className={item}><Heart className="size-4" />Wishlist</Link>
               <button role="menuitem" onClick={() => signOut("/")} className={`${item} w-full text-left text-brand`}><LogIn className="size-4" />Sign out</button>
             </>
           ) : (
             <>
               <Link role="menuitem" href="/login" onClick={() => setOpen(false)} className="mb-1 block rounded-lg bg-brand px-3 py-2.5 text-center text-sm font-bold uppercase tracking-wide text-white hover:bg-brand-dark">Sign in</Link>
               <Link role="menuitem" href="/register" onClick={() => setOpen(false)} className={item}><UserPlus className="size-4" />Create an account</Link>
+              <Link role="menuitem" href="/track" onClick={() => setOpen(false)} className={item}><PackageSearch className="size-4" />Track an order</Link>
+              <Link role="menuitem" href="/wishlist" onClick={() => setOpen(false)} className={item}><Heart className="size-4" />Wishlist</Link>
             </>
           )}
         </div>
       )}
     </div>
+  );
+}
+
+function WishLink() {
+  const { count } = useWishlist();
+  return (
+    <Link href="/wishlist" aria-label={`Wishlist, ${count} item${count === 1 ? "" : "s"}`} className="hidden items-center gap-1.5 rounded-lg px-2.5 py-2 text-[15px] font-medium hover:bg-slate-100 sm:inline-flex">
+      <span className="relative"><Heart className="size-6" />{count > 0 && <span className="absolute -right-2 -top-2 grid min-w-5 place-items-center rounded-full bg-slate-800 px-1 text-[11px] font-bold leading-5 text-white">{count > 99 ? "99+" : count}</span>}</span>
+      <span className="hidden lg:inline">Wishlist</span>
+    </Link>
   );
 }
 
@@ -95,6 +109,7 @@ export function SiteHeader({ categories, vendorUrl }: { categories: Cat[]; vendo
         <span className="flex-1 md:hidden" />
         <nav aria-label="Account" className="flex items-center gap-1">
           <AccountMenu />
+          <WishLink />
           <CartLink />
         </nav>
       </div>
@@ -128,6 +143,8 @@ export function SiteHeader({ categories, vendorUrl }: { categories: Cat[]; vendo
             <p className="px-5 pb-1 pt-5 text-xs font-bold uppercase tracking-wider text-slate-400">More</p>
             <ul className="px-2 pb-6">
               <li><Link href="/orders" onClick={() => setDrawer(false)} className="flex items-center gap-3 rounded-lg px-3 py-3 font-medium hover:bg-slate-100"><Package className="size-5 text-slate-500" />My orders</Link></li>
+              <li><Link href="/track" onClick={() => setDrawer(false)} className="flex items-center gap-3 rounded-lg px-3 py-3 font-medium hover:bg-slate-100"><PackageSearch className="size-5 text-slate-500" />Track an order</Link></li>
+              <li><Link href="/wishlist" onClick={() => setDrawer(false)} className="flex items-center gap-3 rounded-lg px-3 py-3 font-medium hover:bg-slate-100"><Heart className="size-5 text-slate-500" />Wishlist</Link></li>
               <li><Link href="/account" onClick={() => setDrawer(false)} className="flex items-center gap-3 rounded-lg px-3 py-3 font-medium hover:bg-slate-100"><User className="size-5 text-slate-500" />My account</Link></li>
               <li><a href={`${vendorUrl}/register`} className="flex items-center gap-3 rounded-lg px-3 py-3 font-medium hover:bg-slate-100"><Dumbbell className="size-5 text-slate-500" />Sell on RunnerMKT</a></li>
             </ul>
