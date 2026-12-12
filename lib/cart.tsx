@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CheckCircle2, X } from "lucide-react";
+import { getToken, storeApi } from "@/lib/api";
 
 export type CartItem = { variantId: string; quantity: number };
 type Ctx = { coupon: string; setCoupon: (code: string) => void; items: CartItem[]; count: number; ready: boolean; add: (variantId: string, quantity?: number, label?: string) => void; setQuantity: (variantId: string, quantity: number) => void; remove: (variantId: string) => void; clear: () => void };
@@ -18,34 +19,69 @@ function read(): CartItem[] {
     return Array.isArray(raw) ? raw.filter((i) => i && typeof i.variantId === "string" && Number.isInteger(i.quantity) && i.quantity > 0).slice(0, 40) : [];
   } catch { return []; }
 }
+const writeLocal = (items: CartItem[]) => { try { items.length ? localStorage.setItem(KEY, JSON.stringify(items)) : localStorage.removeItem(KEY); } catch { /* private mode */ } };
 
-/** The shopping cart lives in this browser; the server re-checks prices and stock whenever it is shown or ordered. */
+/**
+ * Hybrid cart. Signed-in customers keep their cart on the server, so it follows them to any device.
+ * Guests keep theirs in this browser, and it is merged into the account when they sign in.
+ * The server re-checks prices and stock whenever the cart is shown or ordered.
+ */
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [ready, setReady] = useState(false);
   const [coupon, setCouponState] = useState("");
   const [toast, setToast] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const latest = useRef<CartItem[]>([]);
+  const synced = useRef(false); // true once this signed-in session has loaded the server cart
+  const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const load = useCallback(async () => {
+    if (!getToken()) { synced.current = false; latest.current = read(); setItems(latest.current); setReady(true); return; }
+    try {
+      const local = read();
+      const server = local.length ? await storeApi.cartMerge(local) : await storeApi.cartGet();
+      if (local.length) writeLocal([]);
+      synced.current = true; latest.current = server; setItems(server);
+    } catch {
+      synced.current = false; latest.current = read(); setItems(latest.current); // offline: keep working from this browser, merge later
+    }
+    setReady(true);
+  }, []);
 
   useEffect(() => {
-    setItems(read()); setReady(true);
     try { setCouponState(localStorage.getItem(COUPON_KEY) || ""); } catch { /* private mode */ }
-    const sync = (e: StorageEvent) => e.key === KEY && setItems(read());
+    load();
+    const sync = (e: StorageEvent) => { if (e.key === KEY && !getToken()) { latest.current = read(); setItems(latest.current); } };
+    // Coming back to the tab (or another device changed the cart): pick up the saved cart, unless we still have unsaved changes.
+    const refresh = () => { if (document.visibilityState === "visible" && getToken() && !saveTimer.current) load(); };
     window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
+    window.addEventListener("runnermkt-auth", load);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { window.removeEventListener("storage", sync); window.removeEventListener("runnermkt-auth", load); document.removeEventListener("visibilitychange", refresh); };
+  }, [load]);
+
+  const save = useCallback((next: CartItem[]) => {
+    latest.current = next; setItems(next);
+    if (getToken() && synced.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = setTimeout(() => {
+        saveTimer.current = undefined;
+        storeApi.cartPut(latest.current).catch(() => { synced.current = false; writeLocal(latest.current); });
+      }, 300);
+    } else writeLocal(next);
   }, []);
-  const save = useCallback((next: CartItem[]) => { setItems(next); try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* private mode */ } }, []);
 
   const add = useCallback((variantId: string, quantity = 1, label?: string) => {
-    const cur = read();
+    const cur = latest.current.map((i) => ({ ...i }));
     const hit = cur.find((i) => i.variantId === variantId);
     if (hit) hit.quantity = Math.min(MAX, hit.quantity + quantity); else cur.push({ variantId, quantity: Math.min(MAX, quantity) });
     save(cur);
     setToast(label ? `${label} added to your cart` : "Added to your cart");
     clearTimeout(timer.current); timer.current = setTimeout(() => setToast(null), 4000);
   }, [save]);
-  const setQuantity = useCallback((variantId: string, quantity: number) => save(read().map((i) => (i.variantId === variantId ? { ...i, quantity: Math.max(1, Math.min(MAX, quantity)) } : i))), [save]);
-  const remove = useCallback((variantId: string) => save(read().filter((i) => i.variantId !== variantId)), [save]);
+  const setQuantity = useCallback((variantId: string, quantity: number) => save(latest.current.map((i) => (i.variantId === variantId ? { ...i, quantity: Math.max(1, Math.min(MAX, quantity)) } : i))), [save]);
+  const remove = useCallback((variantId: string) => save(latest.current.filter((i) => i.variantId !== variantId)), [save]);
   const clear = useCallback(() => { save([]); try { localStorage.removeItem(COUPON_KEY); } catch { /* ignore */ } setCouponState(""); }, [save]);
   const setCoupon = useCallback((code: string) => { setCouponState(code); try { code ? localStorage.setItem(COUPON_KEY, code) : localStorage.removeItem(COUPON_KEY); } catch { /* ignore */ } }, []);
 

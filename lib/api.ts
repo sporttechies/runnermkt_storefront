@@ -133,6 +133,9 @@ export const publicApi = {
 };
 
 export const storeApi = {
+  cartGet: async () => (await request<{ items: { variantId: string; quantity: number }[] }>("/cart")).items,
+  cartPut: async (items: { variantId: string; quantity: number }[]) => (await request<{ items: { variantId: string; quantity: number }[] }>("/cart", send("PUT", { items }))).items,
+  cartMerge: async (items: { variantId: string; quantity: number }[]) => (await request<{ items: { variantId: string; quantity: number }[] }>("/cart/merge", send("POST", { items }))).items,
   wishlistIds: async () => (await request<{ ids: string[] }>("/wishlist")).ids,
   wishlistAdd: (id: string) => request(`/wishlist/${id}`, send("PUT")),
   wishlistRemove: (id: string) => request(`/wishlist/${id}`, send("DELETE")),
