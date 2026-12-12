@@ -3,27 +3,23 @@
 import { FormEvent, Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { MapPin, Pencil, Plus, Star, Trash2 } from "lucide-react";
-import { ApiError, getToken, saveToken, signOut, storeApi, type Address, type User } from "@/lib/api";
+import { ApiError, getToken, saveToken, signOut, storeApi, type User } from "@/lib/api";
 import { ErrorNote, Notice, errMsg, ghostBtn, inputCls, primaryBtn } from "@/components/modal";
-import { AddressModal } from "@/components/address-modal";
 
 function Account() {
   const welcome = useSearchParams().get("welcome");
   const [user, setUser] = useState<User | null>(null);
   const [phone, setPhone] = useState<string | null>(null);
-  const [addresses, setAddresses] = useState<Address[]>([]);
-  const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
-  const [editing, setEditing] = useState<Address | "new" | null>(null);
 
   const load = useCallback(async () => {
     if (!getToken()) { window.location.replace("/login"); return; }
     try {
-      const [me, list] = await Promise.all([storeApi.me(), storeApi.addresses()]);
-      setUser(me.user); setPhone(me.phone); setAddresses(list); setLoadError("");
+      const me = await storeApi.me();
+      setUser(me.user); setPhone(me.phone); setLoadError("");
     } catch (e) { if (!(e instanceof ApiError && e.status === 401)) setLoadError(errMsg(e)); }
     setLoading(false);
   }, []);
@@ -49,13 +45,6 @@ function Account() {
   async function resend() {
     setMsg(""); setErr("");
     try { await storeApi.resendVerification(); setMsg("Verification email sent. Check your inbox."); } catch (x) { setErr(errMsg(x)); }
-  }
-  async function remove(a: Address) {
-    if (!confirm("Delete this address?")) return;
-    try { await storeApi.deleteAddress(a.id); await load(); } catch (x) { setErr(errMsg(x)); }
-  }
-  async function makeDefault(a: Address) {
-    try { await storeApi.updateAddress(a.id, { isDefault: true }); await load(); } catch (x) { setErr(errMsg(x)); }
   }
 
   if (loading) return <p className="p-10 text-center text-slate-500">Loading…</p>;
@@ -89,25 +78,6 @@ function Account() {
         </form>
       </section>
 
-      <section className="rounded-xl bg-white p-6">
-        <div className="flex items-center justify-between"><h2 className="text-lg font-bold">Delivery addresses</h2>
-          <button onClick={() => setEditing("new")} disabled={addresses.length >= 10} className={`${ghostBtn} inline-flex items-center gap-1.5`}><Plus className="size-4" />Add address</button></div>
-        {addresses.length === 0 ? <p className="mt-4 text-sm text-slate-500">No addresses yet. Add one to check out faster.</p> : (
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-            {addresses.map((a) => (
-              <li key={a.id} className="rounded-xl border border-slate-200 p-4 text-sm">
-                <p className="flex items-center gap-2 font-semibold"><MapPin className="size-4 text-slate-400" />{a.label || a.recipient}{a.isDefault && <span className="rounded-full bg-[#fdecec] px-2 py-0.5 text-xs font-semibold text-[#e4222a]">Default</span>}</p>
-                <p className="mt-2 text-slate-600">{a.recipient}<br />{a.line1}{a.line2 ? `, ${a.line2}` : ""}<br />{[a.city, a.region, a.postalCode].filter(Boolean).join(", ")}<br />{a.country} · {a.phone}</p>
-                <div className="mt-3 flex flex-wrap gap-3 text-xs font-semibold">
-                  <button onClick={() => setEditing(a)} className="inline-flex items-center gap-1 text-[#e4222a] hover:underline"><Pencil className="size-3" />Edit</button>
-                  {!a.isDefault && <button onClick={() => makeDefault(a)} className="inline-flex items-center gap-1 text-[#e4222a] hover:underline"><Star className="size-3" />Make default</button>}
-                  <button onClick={() => remove(a)} className="inline-flex items-center gap-1 text-red-600 hover:underline"><Trash2 className="size-3" />Delete</button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
 
       <section className="rounded-xl bg-white p-6">
         <h2 className="text-lg font-bold">Change password</h2>
@@ -118,7 +88,6 @@ function Account() {
         </form>
       </section>
 
-      {editing && <AddressModal address={editing === "new" ? null : editing} first={addresses.length === 0} defaultName={user.name} defaultPhone={phone ?? ""} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await load(); }} />}
     </div>
   );
 }

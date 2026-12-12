@@ -24,7 +24,7 @@ function Invoice() {
   if (!o) return <p className="p-10 text-center text-slate-500">Loading…</p>;
   const inv = o.invoice, paid = o.paymentStatus === "paid", a = o.shipTo;
   const live = o.sellerOrders.filter((s) => s.status !== "cancelled");
-  const total = live.reduce((n, s) => n + s.totalCents, 0);
+  const total = live.reduce((n, s) => n + s.totalCents, 0) + (live.length ? o.shippingCents : 0);
   return (
     <div className="mx-auto max-w-3xl px-3 py-5 sm:px-6">
       <div className="mb-4 flex justify-end print:hidden"><button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-dark"><Printer className="size-4" />Print or save as PDF</button></div>
@@ -48,11 +48,12 @@ function Invoice() {
           <thead className="border-b border-slate-300 text-left text-xs uppercase tracking-wide text-slate-500"><tr><th className="py-2">Item</th><th className="py-2 text-right">Qty</th><th className="py-2 text-right">Price</th><th className="py-2 text-right">Amount</th></tr></thead>
           <tbody className="divide-y divide-slate-100">
             {live.map((s) => (
-              <FragmentRows key={s.id} seller={s.seller.name} rows={s.items.map((i) => [`${i.name} (${i.label})`, String(i.quantity), formatMoney(i.unitPriceCents, o.currency), formatMoney(i.lineTotalCents, o.currency)])} delivery={s.shippingCents ? formatMoney(s.shippingCents, o.currency) : "Free"} discount={s.discountCents ? formatMoney(-s.discountCents, o.currency) : ""} />
+              <FragmentRows key={s.id} seller={s.seller.name} rows={s.items.map((i) => [`${i.name} (${i.label})`, String(i.quantity), formatMoney(i.unitPriceCents, o.currency), formatMoney(i.lineTotalCents, o.currency)])} delivery="" discount={s.discountCents ? formatMoney(-s.discountCents, o.currency) : ""} />
             ))}
           </tbody>
         </table>
         <div className="mt-4 ml-auto w-full max-w-xs space-y-1.5 text-sm">
+          <div className="flex justify-between text-slate-600"><span>Delivery{o.deliveryPoint?.name ? ` (${o.deliveryPoint.name})` : ""}</span><span>{o.shippingCents ? formatMoney(o.shippingCents, o.currency) : "Free"}</span></div>
           {o.discountCents > 0 && <div className="flex justify-between text-slate-600"><span>Coupon {o.couponCode}</span><span>-{formatMoney(o.discountCents, o.currency)}</span></div>}
           <div className="flex justify-between border-t border-slate-300 pt-2 text-lg font-extrabold"><span>{paid ? "Total paid" : "Total due"}</span><span>{formatMoney(total, o.currency)}</span></div>
         </div>
@@ -76,7 +77,6 @@ function FragmentRows({ seller, rows, delivery, discount }: { seller: string; ro
     <>
       <tr><td colSpan={4} className="pt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Sold by {seller}</td></tr>
       {rows.map((r, i) => <tr key={i}><td className="py-2 pr-3">{r[0]}</td><td className="py-2 text-right">{r[1]}</td><td className="py-2 text-right">{r[2]}</td><td className="py-2 text-right font-semibold">{r[3]}</td></tr>)}
-      <tr className="text-slate-600"><td className="py-1.5" colSpan={3}>Delivery</td><td className="py-1.5 text-right">{delivery}</td></tr>
       {discount && <tr className="text-slate-600"><td className="py-1.5" colSpan={3}>Coupon share</td><td className="py-1.5 text-right">{discount}</td></tr>}
     </>
   );

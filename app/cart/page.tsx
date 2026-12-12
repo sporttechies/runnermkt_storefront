@@ -80,7 +80,6 @@ export default function CartPage() {
             <section key={g.seller.id} className="rounded-xl bg-white px-4 py-3 sm:px-5">
               <h2 className="border-b border-slate-100 pb-2 text-sm text-slate-500">Sold by <Link href={`/sellers/${g.seller.slug}`} className="font-bold text-slate-900 hover:text-brand">{g.seller.name}</Link></h2>
               <ul className="divide-y divide-slate-100">{g.lines.map((l) => <LineRow key={l.variantId} l={{ ...l, quantity: items.find((i) => i.variantId === l.variantId)?.quantity ?? l.quantity }} currency={currency} onQty={(q) => setQuantity(l.variantId, q)} onRemove={() => remove(l.variantId)} />)}</ul>
-              <p className="border-t border-slate-100 pt-2 text-right text-sm text-slate-500">Delivery from this seller: <span className="font-semibold text-slate-800">{g.shippingCents ? formatMoney(g.shippingCents, currency) : "Free"}</span></p>
             </section>
           ))}
           {gone.length > 0 && (
@@ -97,7 +96,7 @@ export default function CartPage() {
           {priced && (
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-slate-600">Items</dt><dd>{formatMoney(priced.subtotalCents, currency)}</dd></div>
-              <div className="flex justify-between"><dt className="text-slate-600">Delivery</dt><dd>{priced.shippingCents ? formatMoney(priced.shippingCents, currency) : "Free"}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-600">Delivery</dt><dd className="text-slate-500">Chosen at checkout</dd></div>
               {priced.discountCents > 0 && <div className="flex justify-between text-leaf-dark"><dt>Coupon</dt><dd>-{formatMoney(priced.discountCents, currency)}</dd></div>}
               <div className="flex justify-between border-t border-slate-100 pt-3 text-lg font-extrabold"><dt>Total</dt><dd>{formatMoney(priced.totalCents, currency)}</dd></div>
             </dl>

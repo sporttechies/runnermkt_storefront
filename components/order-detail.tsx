@@ -8,7 +8,7 @@ import { formatMoney, thumb } from "@/lib/format";
 import { OrderStatus, orderDate } from "@/components/order-status";
 import { ErrorNote, Modal, Notice, areaCls, dangerBtn, errMsg, ghostBtn, inputCls, primaryBtn } from "@/components/modal";
 
-const STEP: Record<string, string> = { pending: "Order placed", confirmed: "Seller confirmed", shipped: "On the way", delivered: "Delivered", cancelled: "Cancelled" };
+const STEP: Record<string, string> = { pending: "Order placed", confirmed: "Seller confirmed", received: "Received by RunnerMKT", packed: "Packed", out_for_delivery: "On the way", delivered: "Delivered", cancelled: "Cancelled" };
 const RETURN_TONE: Record<string, string> = { requested: "bg-amber-100 text-amber-900", approved: "bg-sky-100 text-sky-900", rejected: "bg-slate-200 text-slate-700", received: "bg-indigo-100 text-indigo-900", refunded: "bg-emerald-100 text-emerald-900" };
 const RETURN_LABEL: Record<string, string> = { requested: "Waiting for the seller", approved: "Approved: send the items back", rejected: "Declined", received: "Items received", refunded: "Refunded" };
 const REASONS: [string, string][] = [["wrong_size", "Wrong size or fit"], ["damaged", "Damaged or faulty"], ["not_as_described", "Not as described"], ["changed_mind", "Changed my mind"], ["other", "Something else"]];
@@ -27,11 +27,13 @@ export function OrderDetail({ order, onChange, actions, placed, invoiceHref }: {
   const [returning, setReturning] = useState<SellerOrder | null>(null);
   const [thanks, setThanks] = useState("");
   const a = order.shipTo;
-  const cancelledTotal = order.sellerOrders.filter((s) => s.status === "cancelled").reduce((n, s) => n + s.totalCents, 0);
+  const pickup = order.deliveryPoint?.type === "pickup";
+  const allCancelled = order.sellerOrders.every((s) => s.status === "cancelled");
+  const cancelledTotal = order.sellerOrders.filter((s) => s.status === "cancelled").reduce((n, s) => n + s.totalCents, 0) + (allCancelled ? order.shippingCents : 0);
 
   return (
     <div className="space-y-4">
-      {placed && <Notice message={order.paymentMethod === "cod" ? "Thank you! Your order was placed. We emailed you a confirmation, and each seller will get started on their part." : "Thank you! Your order was placed. We emailed you a confirmation. Complete the payment below so the sellers can get started."} />}
+      {placed && <Notice message={order.paymentMethod === "cod" ? "Thank you! Your order was placed. We emailed you a confirmation. The sellers will confirm and bring your items to RunnerMKT, and we deliver them to you." : "Thank you! Your order was placed. We emailed you a confirmation. Complete the payment below so the sellers can get started."} />}
       <PaymentPanel order={order} onChange={onChange} actions={actions} invoiceHref={invoiceHref} />
       {thanks && <Notice message={thanks} />}
       {order.sellerOrders.map((s) => (
@@ -60,12 +62,12 @@ export function OrderDetail({ order, onChange, actions, placed, invoiceHref }: {
             ))}
           </ul>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-sm">
-            <span className="text-slate-500">Delivery {s.shippingCents ? formatMoney(s.shippingCents, order.currency) : "free"}{s.discountCents ? ` · Coupon -${formatMoney(s.discountCents, order.currency)}` : ""} · Total <span className="font-bold text-slate-900">{formatMoney(s.totalCents, order.currency)}</span></span>
+            <span className="text-slate-500">{s.discountCents ? `Coupon -${formatMoney(s.discountCents, order.currency)} · ` : ""}Items total <span className="font-bold text-slate-900">{formatMoney(s.totalCents, order.currency)}</span></span>
             {s.status === "pending" && <button type="button" onClick={() => setCancelling(s.id)} className="font-semibold text-brand hover:underline">Cancel this part</button>}
             {s.canReturn && returnable(s) && <button type="button" onClick={() => setReturning(s)} className="font-semibold text-brand hover:underline">Return items</button>}
           </div>
           {s.status === "delivered" && !s.canReturn && (s.returns?.length ?? 0) === 0 && <p className="mt-2 text-xs text-slate-400">The return period for this order has ended.</p>}
-          {(s.carrier || s.trackingRef) && <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700"><span className="font-semibold">Delivery:</span> {[s.carrier, s.trackingRef].filter(Boolean).join(" · ")}</p>}
+          {s.status === "out_for_delivery" && <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">{pickup ? "Your order is packed and ready for you to collect." : "RunnerMKT is on the way with your order."}</p>}
           {s.timeline.length > 1 && (
             <ol className="mt-3 space-y-1.5 border-l-2 border-slate-100 pl-4 text-sm">
               {s.timeline.map((e, i) => <li key={i} className="relative"><span className="absolute -left-[22px] top-1.5 size-2.5 rounded-full bg-brand" /><span className="font-semibold">{STEP[e.status] ?? e.status}</span> <span className="text-slate-500">{orderDate(e.at)}</span></li>)}
@@ -85,8 +87,8 @@ export function OrderDetail({ order, onChange, actions, placed, invoiceHref }: {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <section className="rounded-xl bg-white p-5 text-sm">
-          <h2 className="font-bold">Delivery address</h2>
-          <p className="mt-2 text-slate-600">{a.recipient}<br />{a.line1}{a.line2 ? `, ${a.line2}` : ""}<br />{[a.city, a.region, a.postalCode].filter(Boolean).join(", ")}<br />{a.country}<br />{a.phone}</p>
+          <h2 className="font-bold">{pickup ? "Collect from" : "Delivered to"}</h2>
+          <p className="mt-2 text-slate-600"><span className="font-semibold text-slate-800">{order.deliveryPoint?.name || a.line1}</span>{a.line2 ? <><br />Note: {a.line2}</> : null}<br />{a.recipient} · {a.phone}</p>
           {order.note && <p className="mt-3 text-slate-600"><span className="font-semibold">Your note:</span> {order.note}</p>}
         </section>
         <section className="rounded-xl bg-white p-5 text-sm">

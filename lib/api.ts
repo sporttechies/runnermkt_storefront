@@ -57,15 +57,16 @@ export type CartLine = {
   priceCents?: number; compareAtCents?: number | null; seller?: { id: string; slug: string; name: string };
 };
 export type CouponInfo = { code: string; description?: string | null; discountCents?: number; error?: string };
+export type DeliveryPoint = { id: string; name: string; type: "camp" | "center" | "pickup"; feeCents: number; estimatedDays: string | null; description: string | null };
 export type PricedCart = {
   lines: CartLine[]; groups: { seller: { id: string; slug: string; name: string }; lines: CartLine[]; subtotalCents: number; shippingCents: number; totalCents: number }[];
-  subtotalCents: number; shippingCents: number; discountCents: number; coupon: CouponInfo | null; totalCents: number; currency: string; mixedCurrencies: boolean;
+  deliveryPoint: DeliveryPoint | null; subtotalCents: number; shippingCents: number; discountCents: number; coupon: CouponInfo | null; totalCents: number; currency: string; mixedCurrencies: boolean;
 };
 export type OrderItem = { id: string; name: string; label: string; imageUrl: string | null; unitPriceCents: number; quantity: number; lineTotalCents: number; productId: string | null; reviewed?: boolean };
 export type ReturnRequest = { id: string; status: "requested" | "approved" | "rejected" | "received" | "refunded"; reason: string; reasonLabel: string; details: string | null; refundCents: number; responseNote: string | null; createdAt: string; items: { orderItemId: string; name: string; label: string; quantity: number }[] };
 export type SellerOrder = {
-  id: string; status: "pending" | "confirmed" | "shipped" | "delivered" | "cancelled"; subtotalCents: number; shippingCents: number; discountCents: number; totalCents: number; seller: { id: string; name: string; slug: string };
-  cancelReason: string | null; cancelledBy: string | null; carrier: string | null; trackingRef: string | null; timeline: { status: string; by: string | null; note: string | null; at: string }[]; items: OrderItem[];
+  id: string; status: "pending" | "confirmed" | "received" | "packed" | "out_for_delivery" | "delivered" | "cancelled"; subtotalCents: number; shippingCents: number; discountCents: number; totalCents: number; seller: { id: string; name: string; slug: string };
+  cancelReason: string | null; cancelledBy: string | null; timeline: { status: string; by: string | null; note: string | null; at: string }[]; items: OrderItem[];
   returns?: ReturnRequest[]; canReturn?: boolean; canReview?: boolean; returnUntil?: string | null;
 };
 export type PaymentMethod = "cod" | "mpesa" | "paystack" | "invoice";
@@ -77,16 +78,16 @@ export type Order = {
   id: string; number: string; currency: string; paymentMethod: PaymentMethod; paymentStatus: "paid" | "unpaid"; paidAt: string | null;
   invoice?: InvoiceInfo | null; payment?: { attempt: { status: "pending" | "paid" | "failed" | "cancelled"; failure: string | null; at: string } | null }; subtotalCents: number; shippingCents: number; discountCents: number; couponCode: string | null; guest: boolean; totalCents: number; createdAt: string; note: string | null;
   contact: { name: string; email: string; phone: string };
+  deliveryPoint: { id: string | null; name: string | null; type: "camp" | "center" | "pickup" | null };
   shipTo: { recipient: string; phone: string; line1: string; line2: string | null; city: string; region: string | null; postalCode: string | null; country: string };
   sellerOrders: SellerOrder[];
 };
-export const priceCart = (items: { variantId: string; quantity: number }[], couponCode?: string | null, email?: string | null) =>
-  request<PricedCart>("/cart", send("POST", { items, couponCode: couponCode || undefined, email: email || undefined }), "/api/public");
+export const priceCart = (items: { variantId: string; quantity: number }[], couponCode?: string | null, email?: string | null, deliveryPointId?: string | null) =>
+  request<PricedCart>("/cart", send("POST", { items, couponCode: couponCode || undefined, email: email || undefined, deliveryPointId: deliveryPointId || undefined }), "/api/public");
 
 export type ReviewInput = { productId: string; rating: number; title?: string | null; body?: string | null };
 export type ReturnInput = { reason: string; details?: string | null; items: { orderItemId: string; quantity: number }[] };
 export type GuestContact = { name: string; email: string; phone: string };
-export type GuestAddress = { line1: string; line2?: string | null; city: string; region?: string | null; postalCode?: string | null; country: string };
 const pub = (path: string, body: unknown) => request<{ data: Order }>(path, send("POST", body), "/api/public").then((r) => r.data);
 
 /** What a buyer can do on an order. Signed-in customers and guests (number + email) share one screen, so both have this shape. */
@@ -118,12 +119,13 @@ export const guestActions = (number: string, email: string): OrderActions => ({
   claimInvoice: (reference) => pub("/track/invoice-claim", { number, email, reference }),
 });
 export const guestApi = {
-  placeOrder: (b: { contact: GuestContact; address: GuestAddress; note?: string | null; couponCode?: string | null; paymentMethod?: PaymentMethod; items: { variantId: string; quantity: number }[] }) => pub("/orders", b),
+  placeOrder: (b: { contact: GuestContact; deliveryPointId: string; deliveryNote?: string | null; note?: string | null; couponCode?: string | null; paymentMethod?: PaymentMethod; items: { variantId: string; quantity: number }[] }) => pub("/orders", b),
   track: (number: string, email: string) => pub("/track", { number, email }),
 };
 export type PayOption = { id: PaymentMethod; label: string; description: string };
 export type ReviewRow = { id: string; rating: number; title: string | null; body: string | null; author: string; createdAt: string; reply: string | null };
 export const publicApi = {
+  deliveryPoints: async () => (await request<{ data: DeliveryPoint[] }>("/delivery-points", {}, "/api/public")).data,
   paymentMethods: async () => (await request<{ data: PayOption[] }>("/payment-methods", {}, "/api/public")).data,
   verifyPaystack: (reference: string) => request<{ number: string; paid: boolean }>("/payments/paystack/verify", send("POST", { reference }), "/api/public"),
   reviews: (slug: string, page = 1) => request<{ rating: { avg: number | null; count: number; counts: number[] }; data: ReviewRow[]; page: number; pages: number }>(`/products/${encodeURIComponent(slug)}/reviews?page=${page}`, {}, "/api/public"),
@@ -135,7 +137,7 @@ export const storeApi = {
   wishlistAdd: (id: string) => request(`/wishlist/${id}`, send("PUT")),
   wishlistRemove: (id: string) => request(`/wishlist/${id}`, send("DELETE")),
   wishlistMerge: async (ids: string[]) => (await request<{ ids: string[] }>("/wishlist/merge", send("POST", { ids }))).ids,
-  placeOrder: async (b: { addressId: string; note?: string | null; couponCode?: string | null; paymentMethod?: PaymentMethod; items: { variantId: string; quantity: number }[] }) => (await request<{ data: Order }>("/orders", send("POST", b))).data,
+  placeOrder: async (b: { deliveryPointId: string; deliveryNote?: string | null; phone?: string | null; note?: string | null; couponCode?: string | null; paymentMethod?: PaymentMethod; items: { variantId: string; quantity: number }[] }) => (await request<{ data: Order }>("/orders", send("POST", b))).data,
   orders: async () => (await request<{ data: Order[] }>("/orders")).data,
   order: async (number: string) => (await request<{ data: Order }>(`/orders/${encodeURIComponent(number)}`)).data,
   register: (b: { name: string; email: string; password: string; phone?: string | null }) => request<{ token: string; user: User }>("/register", send("POST", b)),
