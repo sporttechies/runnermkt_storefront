@@ -1,3 +1,4 @@
+import { StoreSEOText } from "@/components/seo-text";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Hero, type Slide } from "@/components/hero";
@@ -5,17 +6,19 @@ import { Rail } from "@/components/rail";
 import { Scroller } from "@/components/scroller";
 import { categoryIcon } from "@/lib/category-icon";
 import { discountOf } from "@/components/product-card";
-import { api, type Card, type Category, type Listing } from "@/lib/server-api";
+import { api, type Brand, type Card, type Category, type Listing } from "@/lib/server-api";
 import { thumb } from "@/lib/format";
 
 const VENDOR_URL = process.env.NEXT_PUBLIC_VENDOR_URL || "http://localhost:3101";
 
 export default async function HomePage() {
-  const [home, cats, deals] = await Promise.all([
+  const [home, cats, deals, brandRes] = await Promise.all([
     api<{ featured: Card[]; newest: Card[] }>("/home"),
     api<{ data: Category[] }>("/categories"),
     api<Listing>("/products?onSale=1&limit=16"),
+    api<{ data: Brand[] }>("/brands"),
   ]);
+  const brands = brandRes?.data ?? [];
   const featured = home?.featured ?? [], newest = home?.newest ?? [], onSale = deals?.data ?? [];
   const categories = (cats?.data ?? []).filter((c) => c.productCount > 0);
   const rows = await Promise.all(categories.slice(0, 4).map(async (c) => ({ c, items: (await api<Listing>(`/products?category=${c.slug}&limit=12`))?.data ?? [] })));
@@ -50,6 +53,25 @@ export default async function HomePage() {
         </section>
       )}
 
+      {brands.length > 0 && (
+        <section aria-label="Shop by brand" className="rounded-xl bg-white px-3 py-5 sm:px-5">
+          <h2 className="mb-3 text-lg font-extrabold sm:text-xl">Shop by brand</h2>
+          <Scroller className="gap-4 sm:gap-6" step={0.7}>
+            {brands.map((b) => (
+              <Link key={b.slug} href={`/products?brand=${b.slug}`} className="group flex w-24 shrink-0 snap-start flex-col items-center gap-2 text-center sm:w-32">
+                <span className="grid size-20 place-items-center overflow-hidden rounded-full border-2 border-slate-200 bg-white transition group-hover:border-brand sm:size-28">
+                  {b.imageUrl
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={thumb(b.imageUrl, 240)} alt="" loading="lazy" className="size-full object-contain p-2" />
+                    : <span className="text-3xl font-extrabold text-slate-300 group-hover:text-brand">{b.name.charAt(0).toUpperCase()}</span>}
+                </span>
+                <span className="text-sm font-semibold leading-tight">{b.name}</span>
+              </Link>
+            ))}
+          </Scroller>
+        </section>
+      )}
+
       <Rail title="Top picks" note="Chosen by our team" href="/products?featured=1" items={featured} theme="warm" />
       <Rail title="Deals" note="Marked down right now" href="/products?onSale=1" items={onSale} theme="red" />
       <Rail title="New arrivals" href="/products" items={newest} theme="green" />
@@ -69,6 +91,7 @@ export default async function HomePage() {
       </div>
 
       {rows.map(({ c, items }, n) => <Rail key={c.slug} title={c.name} href={`/products?category=${c.slug}`} items={items} theme={n % 2 ? "warm" : "white"} />)}
+      <StoreSEOText />
     </div>
   );
 }

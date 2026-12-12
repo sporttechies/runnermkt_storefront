@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ProductGrid } from "@/components/product-card";
 import { SortSelect } from "@/components/sort-select";
 import { Suspense } from "react";
-import { api, type Category, type Listing } from "@/lib/server-api";
+import { api, type Brand, type Category, type Listing } from "@/lib/server-api";
 
 export const metadata: Metadata = { title: "Shop" };
 type Params = Promise<Record<string, string | string[] | undefined>>;
@@ -12,11 +12,12 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
 
 export default async function ProductsPage({ searchParams }: { searchParams: Params }) {
   const sp = await searchParams;
-  const f = { q: one(sp.q), category: one(sp.category), seller: one(sp.seller), sort: one(sp.sort) || "newest", min: one(sp.min), max: one(sp.max), inStock: one(sp.inStock), featured: one(sp.featured), onSale: one(sp.onSale), page: one(sp.page) || "1" };
+  const f = { q: one(sp.q), category: one(sp.category), brand: one(sp.brand), seller: one(sp.seller), sort: one(sp.sort) || "newest", min: one(sp.min), max: one(sp.max), inStock: one(sp.inStock), featured: one(sp.featured), onSale: one(sp.onSale), page: one(sp.page) || "1" };
   const query = new URLSearchParams();
   Object.entries(f).forEach(([k, v]) => v && v !== "newest" && v !== "1" && query.set(k, v));
   const apiQuery = new URLSearchParams(query); apiQuery.set("sort", f.sort); apiQuery.set("page", f.page);
-  const [list, cats] = await Promise.all([api<Listing>(`/products?${apiQuery}`), api<{ data: Category[] }>("/categories")]);
+  const [list, cats, brandRes] = await Promise.all([api<Listing>(`/products?${apiQuery}`), api<{ data: Category[] }>("/categories"), f.brand ? api<{ data: Brand[] }>("/brands") : Promise.resolve(null)]);
+  const brandName = brandRes?.data.find((b) => b.slug === f.brand)?.name;
   const categories = cats?.data ?? [];
   const current = categories.find((c) => c.slug === f.category);
   const href = (patch: Record<string, string>) => {
@@ -25,7 +26,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Par
     if (!("page" in patch)) next.delete("page");
     return `/products${next.toString() ? `?${next}` : ""}`;
   };
-  const title = f.q ? `Results for “${f.q}”` : current ? current.name : f.featured ? "Top picks" : f.onSale ? "Deals" : "All products";
+  const title = f.q ? `Results for “${f.q}”` : brandName ? brandName : current ? current.name : f.featured ? "Top picks" : f.onSale ? "Deals" : "All products";
   const page = list?.page ?? 1, pages = list?.pages ?? 1;
 
   return (
@@ -44,6 +45,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Par
                 {categories.map((c) => <li key={c.slug}><Link href={href({ category: c.slug })} className={`flex justify-between rounded-lg px-2.5 py-1.5 ${f.category === c.slug ? "bg-[#fdecec] font-semibold text-[#e4222a]" : "hover:bg-slate-50"}`}>{c.name}<span className="text-slate-400">{c.productCount}</span></Link></li>)}
               </ul>
               {f.category && <input type="hidden" name="category" value={f.category} />}
+              {f.brand && <input type="hidden" name="brand" value={f.brand} />}
             </fieldset>
             <fieldset>
               <legend className="text-sm font-bold">Price</legend>
@@ -52,7 +54,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Par
             <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="onSale" value="1" defaultChecked={!!f.onSale} className="size-4 accent-[#e4222a]" />On sale only</label>
             <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="inStock" value="1" defaultChecked={!!f.inStock} className="size-4 accent-[#e4222a]" />In stock only</label>
             <button className="w-full rounded-xl bg-[#e4222a] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#bd1a21]">Apply filters</button>
-            {(f.q || f.category || f.min || f.max || f.inStock || f.seller || f.featured || f.onSale) && <Link href="/products" className="block text-center text-sm font-semibold text-[#e4222a] hover:underline">Clear all</Link>}
+            {(f.q || f.category || f.brand || f.min || f.max || f.inStock || f.seller || f.featured || f.onSale) && <Link href="/products" className="block text-center text-sm font-semibold text-[#e4222a] hover:underline">Clear all</Link>}
           </form>
         </aside>
 

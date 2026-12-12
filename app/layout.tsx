@@ -20,7 +20,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const categories = (cats?.data ?? []).map((c) => ({ slug: c.slug, name: c.name }));
   return (
     <html lang="en">
-      <body className="font-sans antialiased">
+      <body id="top" className="font-sans antialiased">
         {status?.announcement && <p role="status" className={`px-4 py-2 text-center text-sm font-semibold ${LEVEL[status.announcement.level] ?? LEVEL.info}`}>{status.announcement.message}</p>}
         <CartProvider><WishlistProvider>
           <SiteHeader categories={categories} vendorUrl={VENDOR_URL} />

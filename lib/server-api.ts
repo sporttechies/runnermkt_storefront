@@ -7,6 +7,7 @@ export type Card = {
   seller: { name: string; slug: string }; category: { name: string; slug: string } | null;
 };
 export type Category = { slug: string; name: string; description: string | null; imageUrl: string | null; productCount: number };
+export type Brand = { slug: string; name: string; imageUrl: string | null; productCount: number };
 export type Option = { id: string; label: string; priceCents: number; compareAtCents: number | null; available: boolean; fewLeft: number | null };
 export type ProductDetail = Card & {
   description: string | null; tags: string[]; images: { id: string; url: string; alt: string | null }[]; variants: Option[]; related: Card[];
