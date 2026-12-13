@@ -150,6 +150,7 @@ export const storeApi = {
   orders: async () => (await request<{ data: Order[] }>("/orders")).data,
   order: async (number: string) => (await request<{ data: Order }>(`/orders/${encodeURIComponent(number)}`)).data,
   register: (b: { name: string; email: string; password: string; phone?: string | null }) => request<{ token: string; user: User }>("/register", send("POST", b)),
+  google: (credential: string) => request<{ token: string; user: User; created: boolean }>("/google", send("POST", { credential }), "/api/auth"),
   login: (email: string, password: string) => request<{ token: string; user: User }>("/login", send("POST", { email, password, audience: "customer" }), "/api/auth"),
   me: () => request<{ user: User; phone: string | null }>("/me"),
   updateProfile: (b: { name?: string; phone?: string | null }) => request<{ user: User; phone: string | null }>("/profile", send("PATCH", b)),

@@ -25,7 +25,6 @@ const SOCIALS: { key: keyof typeof SOCIAL_LINKS; label: string }[] = [
 ];
 const linkClass = "text-sm text-white/70 transition-colors hover:text-white hover:underline";
 const headingClass = "mb-4 text-sm font-bold uppercase tracking-wider";
-const badge = "rounded-md bg-white px-2.5 py-1 text-xs font-extrabold tracking-wide";
 
 export function SiteFooter({ categories, vendorUrl }: { categories: Cat[]; vendorUrl: string }) {
   const socials = SOCIALS.filter((s) => SOCIAL_LINKS[s.key]);
@@ -77,13 +76,22 @@ export function SiteFooter({ categories, vendorUrl }: { categories: Cat[]; vendo
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 md:flex-row">
-          <p className="text-sm text-white/50">&copy; {new Date().getFullYear()} RunnerMKT. All rights reserved.</p>
-          <div className="flex items-center gap-3">
+        <div className="mt-10 flex flex-col items-center justify-between gap-5 border-t border-white/10 pt-6 md:flex-row">
+          <div className="flex flex-col items-center gap-3 md:items-start">
+            <p className="text-sm text-white/50">&copy; {new Date().getFullYear()} RunnerMKT. All rights reserved.</p>
+            <a href="https://www.sporttechies.com/" target="_blank" rel="noopener" aria-label="Powered by SportTechies Innovations Limited" className="group inline-flex items-center gap-2.5">
+              <span className="text-xs text-white/50">Powered by</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/sporttechies.png" alt="SportTechies Innovations Limited" width={640} height={214} className="h-12 w-auto rounded-md bg-white px-2.5 py-1.5 transition group-hover:opacity-90" />
+            </a>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
             <span className="text-xs text-white/50">We accept</span>
-            <span className={`${badge} text-[#2b9e3f]`}>M-PESA</span>
-            <span className={`${badge} text-[#1a1f71]`}>VISA</span>
-            <span className={`${badge} text-[#eb001b]`}>Mastercard</span>
+            {/* eslint-disable @next/next/no-img-element */}
+            <img src="/pay/mpesa.svg" alt="M-PESA" width={80} height={43} className="h-9 w-auto rounded-md bg-white px-2 py-1" />
+            <img src="/pay/visa.svg" alt="Visa" width={56} height={36} className="h-9 w-auto rounded-md" />
+            <img src="/pay/mastercard.svg" alt="Mastercard" width={56} height={36} className="h-9 w-auto rounded-md" />
+            {/* eslint-enable @next/next/no-img-element */}
           </div>
         </div>
       </div>

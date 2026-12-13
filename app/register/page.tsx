@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { nextPath, saveToken, storeApi } from "@/lib/api";
 import { AuthCard } from "@/components/auth-card";
+import { GoogleButton } from "@/components/google-button";
 import { ErrorNote, errMsg, inputCls, primaryBtn } from "@/components/modal";
 
 export default function RegisterPage() {
@@ -26,6 +27,7 @@ export default function RegisterPage() {
   }
   return (
     <AuthCard title="Create your account" subtitle="Save your delivery addresses and check out faster.">
+      <GoogleButton />
       <form onSubmit={submit} className="space-y-4">
         {paused && <p role="status" className="rounded-xl border border-[#f1dfae] bg-[#fff9e8] px-4 py-3 text-sm font-medium text-[#7a5200]">New accounts are paused right now. Please check back soon.</p>}
         <label className="block text-sm font-semibold">Your name<input name="name" required minLength={2} autoComplete="name" className={inputCls} /></label>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getToken, nextPath, storeApi, saveToken } from "@/lib/api";
 import { ErrorNote, errMsg, inputCls, primaryBtn } from "@/components/modal";
 import { AuthCard } from "@/components/auth-card";
+import { GoogleButton } from "@/components/google-button";
 
 export default function LoginPage() {
   const [error, setError] = useState("");
@@ -31,6 +32,7 @@ export default function LoginPage() {
 
   return (
     <AuthCard title="Sign in" subtitle="Welcome back. Sign in to your RunnerMKT account.">
+      <GoogleButton />
       <form onSubmit={submit} className="space-y-4">
         <label className="block text-sm font-semibold">Email<input name="email" type="email" required autoComplete="email" className={inputCls} /></label>
         <label className="block text-sm font-semibold">Password<input name="password" type="password" required autoComplete="current-password" className={inputCls} /></label>

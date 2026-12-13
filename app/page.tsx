@@ -1,3 +1,4 @@
+import { BeadBand, FRANCE_BEADS, KENYA_BEADS, beadTile } from "@/lib/beads";
 import { StoreSEOText } from "@/components/seo-text";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -72,14 +73,25 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section className="overflow-hidden rounded-xl bg-gradient-to-r from-[#e4222a] via-[#9b1a22] to-[#12a150] px-5 py-6 text-white sm:px-8">
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-xl font-extrabold sm:text-2xl">Want something made just for you?</h2>
-            <p className="mt-1 max-w-xl text-sm text-white/90">Custom beaded bracelets and curios: your flag, your colours, your name. Describe it in any language and we will handle the rest.</p>
+      <section className="relative overflow-hidden rounded-xl bg-[#14141a] text-white">
+        <div aria-hidden className="absolute inset-0 opacity-[0.22]" style={{ backgroundImage: beadTile(KENYA_BEADS, 1), backgroundSize: "88px 88px" }} />
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_90%_at_0%_0%,rgba(228,34,42,0.6),transparent),radial-gradient(60%_90%_at_100%_100%,rgba(18,161,80,0.55),transparent)]" />
+        <BeadBand className="relative block" />
+        <div className="relative flex flex-col items-start justify-between gap-6 px-5 py-6 sm:flex-row sm:items-center sm:px-8 sm:py-8">
+          <div className="max-w-xl">
+            <span className="text-xs font-bold uppercase tracking-widest text-white/80">Made just for you</span>
+            <h2 className="mt-1 text-2xl font-extrabold sm:text-3xl">Want something made just for you?</h2>
+            <p className="mt-2 text-sm text-white/90">Custom beaded bracelets and curios: your flag, your colours, your name. Describe it in any language and we will handle the rest.</p>
+            <Link href="/custom" className="mt-4 inline-block rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#e4222a] shadow transition hover:bg-slate-100">Request a custom curio</Link>
           </div>
-          <Link href="/custom" className="shrink-0 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#e4222a] shadow transition hover:bg-slate-100">Request a custom curio</Link>
+          <div className="relative hidden h-36 w-72 shrink-0 sm:block" aria-hidden>
+            {/* eslint-disable @next/next/no-img-element */}
+            <img src="/curio-1.jpg" alt="" className="absolute left-0 top-0 size-32 -rotate-6 rounded-2xl border-4 border-white object-cover shadow-2xl" />
+            <img src="/curio-2.jpg" alt="" className="absolute right-0 top-3 size-32 rotate-6 rounded-2xl border-4 border-white object-cover shadow-2xl" />
+            {/* eslint-enable @next/next/no-img-element */}
+          </div>
         </div>
+        <BeadBand rows={FRANCE_BEADS} className="relative block" />
       </section>
 
       <Rail title="Top picks" note="Chosen by our team" href="/products?featured=1" items={featured} theme="warm" />

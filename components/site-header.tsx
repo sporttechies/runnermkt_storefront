@@ -85,6 +85,10 @@ function CartLink() {
 
 export function SiteHeader({ categories, vendorUrl }: { categories: Cat[]; vendorUrl: string }) {
   const [drawer, setDrawer] = useState(false);
+  // The thin bar above the header can be closed; we remember it for next time.
+  const [topBarClosed, setTopBarClosed] = useState(false);
+  useEffect(() => { try { setTopBarClosed(localStorage.getItem("runnermkt_topbar") === "closed"); } catch { /* private mode */ } }, []);
+  const closeTopBar = () => { setTopBarClosed(true); try { localStorage.setItem("runnermkt_topbar", "closed"); } catch { /* private mode */ } };
   useEffect(() => {
     if (!drawer) return;
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false);
@@ -95,13 +99,14 @@ export function SiteHeader({ categories, vendorUrl }: { categories: Cat[]; vendo
 
   return (
     <header className="sticky top-0 z-40 bg-white print:hidden shadow-[0_1px_4px_rgba(0,0,0,.1)]">
-      <div className="hidden border-b border-slate-100 bg-[#f7f7f7] md:block">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between px-4 py-1.5 text-[13px] sm:px-6">
+      {!topBarClosed && <div className="relative hidden border-b border-slate-100 bg-[#f7f7f7] md:block">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between px-4 py-1.5 pr-12 text-[13px] sm:px-6 sm:pr-14">
           <a href={`${vendorUrl}/register`} className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"><Star className="size-4 fill-brand" />Sell on RunnerMKT</a>
           <span className="text-slate-500">Sports gear from independent sellers, all in one place</span>
           <a href={vendorUrl} className="font-medium text-slate-600 hover:text-brand">Seller sign-in</a>
         </div>
-      </div>
+        <button type="button" onClick={closeTopBar} aria-label="Close this bar" title="Close" className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700 sm:right-5"><X className="size-4" /></button>
+      </div>}
       <div className="mx-auto flex max-w-[1280px] items-center gap-2 px-3 py-2.5 sm:gap-5 sm:px-6">
         <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="rounded-lg p-2 hover:bg-slate-100"><Menu className="size-6" /></button>
         <Link href="/" aria-label="RunnerMKT home" className="shrink-0">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/logo.png" alt="RunnerMKT" className="h-8 w-auto sm:h-10" /></Link>
