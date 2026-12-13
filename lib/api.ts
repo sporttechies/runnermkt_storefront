@@ -122,6 +122,12 @@ export const guestApi = {
   placeOrder: (b: { contact: GuestContact; deliveryPointId: string; deliveryNote?: string | null; note?: string | null; couponCode?: string | null; paymentMethod?: PaymentMethod; items: { variantId: string; quantity: number }[] }) => pub("/orders", b),
   track: (number: string, email: string) => pub("/track", { number, email }),
 };
+export type CustomRequest = { number: string; status: "new" | "contacted" | "with_seller" | "quoted" | "confirmed" | "in_progress" | "ready" | "completed" | "cancelled"; statusLabel: string; itemLabel: string; quantity: number; description: string; imageUrl: string | null; estimatedDays: number; priceCents: number | null; message: string | null; createdAt: string; updatedAt: string };
+export type CustomRequestInput = { name: string; email: string; phone: string; country?: string; itemType: string; quantity: number; description: string; language?: string; imageDataUrl?: string; website?: string };
+export const customApi = {
+  create: (b: CustomRequestInput) => pub("/custom-requests", b) as unknown as Promise<CustomRequest>,
+  track: (number: string, email: string) => pub("/custom-requests/track", { number, email }) as unknown as Promise<CustomRequest>,
+};
 export type PayOption = { id: PaymentMethod; label: string; description: string };
 export type ReviewRow = { id: string; rating: number; title: string | null; body: string | null; author: string; createdAt: string; reply: string | null };
 export const publicApi = {

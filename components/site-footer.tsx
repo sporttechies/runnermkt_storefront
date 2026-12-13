@@ -11,6 +11,7 @@ const HELP_LINKS = [
   { label: "Delivery & Tracking", href: "/help#delivery" },
   { label: "Returns & Refunds", href: "/help#returns" },
   { label: "Track an order", href: "/track" },
+  { label: "Custom curio request", href: "/custom" },
 ];
 // Simple brand marks (the icon pack no longer ships them).
 const ICON = {
