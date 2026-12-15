@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, FileText, Smartphone, Star } from "lucide-react";
 import type { Order, OrderActions, OrderItem, SellerOrder } from "@/lib/api";
 import { formatMoney, thumb } from "@/lib/format";
+import { DirectionsLink } from "@/components/directions-link";
 import { InvoicePay } from "@/components/invoice-pay";
 import { PaymentClaim } from "@/components/payment-claim";
 import { OrderStatus, orderDate } from "@/components/order-status";
@@ -91,6 +92,7 @@ export function OrderDetail({ order, onChange, actions, placed, invoiceHref }: {
         <section className="rounded-xl bg-white p-5 text-sm">
           <h2 className="font-bold">{pickup ? "Collect from" : "Delivered to"}</h2>
           <p className="mt-2 text-slate-600"><span className="font-semibold text-slate-800">{order.deliveryPoint?.name || a.line1}</span>{a.line2 ? <><br />Note: {a.line2}</> : null}<br />{a.recipient} · {a.phone}</p>
+          {pickup && <DirectionsLink point={order.deliveryPoint!} className="mt-3" />}
           {order.note && <p className="mt-3 text-slate-600"><span className="font-semibold">Your note:</span> {order.note}</p>}
         </section>
         <section className="rounded-xl bg-white p-5 text-sm">

@@ -57,7 +57,7 @@ export type CartLine = {
   priceCents?: number; compareAtCents?: number | null; seller?: { id: string; slug: string; name: string };
 };
 export type CouponInfo = { code: string; description?: string | null; discountCents?: number; error?: string };
-export type DeliveryPoint = { id: string; name: string; type: "camp" | "center" | "pickup"; feeCents: number; estimatedDays: string | null; description: string | null };
+export type DeliveryPoint = { id: string; name: string; type: "camp" | "center" | "pickup"; feeCents: number; estimatedDays: string | null; description: string | null; latitude?: number | null; longitude?: number | null };
 export type PricedCart = {
   lines: CartLine[]; groups: { seller: { id: string; slug: string; name: string }; lines: CartLine[]; subtotalCents: number; shippingCents: number; totalCents: number }[];
   deliveryPoint: DeliveryPoint | null; subtotalCents: number; shippingCents: number; discountCents: number; coupon: CouponInfo | null; totalCents: number; currency: string; mixedCurrencies: boolean;
@@ -78,7 +78,7 @@ export type Order = {
   id: string; number: string; currency: string; paymentMethod: PaymentMethod; paymentStatus: "paid" | "unpaid"; paidAt: string | null;
   invoice?: InvoiceInfo | null; payment?: { attempt: { status: "pending" | "paid" | "failed" | "cancelled"; failure: string | null; at: string } | null }; subtotalCents: number; shippingCents: number; discountCents: number; couponCode: string | null; guest: boolean; totalCents: number; createdAt: string; note: string | null;
   contact: { name: string; email: string; phone: string };
-  deliveryPoint: { id: string | null; name: string | null; type: "camp" | "center" | "pickup" | null };
+  deliveryPoint: { id: string | null; name: string | null; type: "camp" | "center" | "pickup" | null; latitude?: number | null; longitude?: number | null };
   shipTo: { recipient: string; phone: string; line1: string; line2: string | null; city: string; region: string | null; postalCode: string | null; country: string };
   sellerOrders: SellerOrder[];
 };

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { DirectionsLink } from "@/components/directions-link";
 import { CreditCard, FileText, MapPin, Store, Wallet } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { ApiError, getToken, guestApi, priceCart, publicApi, storeApi, type DeliveryPoint, type PayOption, type PaymentMethod, type PricedCart } from "@/lib/api";
@@ -113,6 +114,7 @@ export default function CheckoutPage() {
                       <span className="flex items-start gap-2 font-semibold">{p.type === "pickup" ? <Store className="mt-0.5 size-4 shrink-0 text-slate-400" /> : <MapPin className="mt-0.5 size-4 shrink-0 text-slate-400" />}<span>{p.name}</span></span>
                       <span className="mt-1.5 block text-slate-600">{p.type === "pickup" ? "Pick up yourself" : "Delivered to you"} · <span className="font-semibold text-slate-800">{p.feeCents ? formatMoney(p.feeCents, currency) : "Free"}</span>{p.estimatedDays ? ` · ${p.estimatedDays}` : ""}</span>
                       {p.description && <span className="mt-1 block text-xs text-slate-500">{p.description}</span>}
+                      {(p.type === "pickup" || p.latitude != null) && <span className="mt-3 block"><DirectionsLink point={p} /></span>}
                     </label>
                   </li>
                 ))}
