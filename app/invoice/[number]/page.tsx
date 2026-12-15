@@ -8,6 +8,7 @@ import { getToken, guestApi, storeApi, type Order } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { orderDate } from "@/components/order-status";
 import { errMsg } from "@/components/modal";
+import { InvoicePay } from "@/components/invoice-pay";
 
 /** A printable invoice / receipt. Signed-in customers open it by number; guests add ?email=. Use the browser's Print, then "Save as PDF". */
 function Invoice() {
@@ -58,12 +59,9 @@ function Invoice() {
           <div className="flex justify-between border-t border-slate-300 pt-2 text-lg font-extrabold"><span>{paid ? "Total paid" : "Total due"}</span><span>{formatMoney(total, o.currency)}</span></div>
         </div>
         {inv && !paid && (
-          <section className="mt-8 rounded-lg border border-slate-200 p-4 text-sm">
-            <p className="font-bold">How to pay</p>
-            <dl className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
-              {([["Bank", inv.bank.bankName], ["Account name", inv.bank.accountName], ["Account number", inv.bank.accountNumber], ["Branch", inv.bank.branch], ["SWIFT", inv.bank.swift], ["M-Pesa paybill", inv.bank.paybill], ["Paybill account", inv.bank.paybill ? inv.bank.paybillAccount : ""], ["M-Pesa till", inv.bank.till], ["Payment reference", o.number]] as const).filter(([, v]) => v).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-slate-500">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
-            </dl>
-            {inv.bank.instructions && <p className="mt-2 text-slate-600">{inv.bank.instructions}</p>}
+          <section className="mt-8 text-sm">
+            <p className="text-base font-bold">How to pay</p>
+            <div className="mt-3"><InvoicePay bank={inv.bank} reference={o.number} amountCents={total} currency={o.currency} /></div>
           </section>
         )}
         <p className="mt-8 text-center text-xs text-slate-400">Thank you for shopping on RunnerMKT.</p>

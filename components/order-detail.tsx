@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, FileText, Smartphone, Star } from "lucide-react";
 import type { Order, OrderActions, OrderItem, SellerOrder } from "@/lib/api";
 import { formatMoney, thumb } from "@/lib/format";
+import { InvoicePay } from "@/components/invoice-pay";
 import { OrderStatus, orderDate } from "@/components/order-status";
 import { ErrorNote, Modal, Notice, areaCls, dangerBtn, errMsg, ghostBtn, inputCls, primaryBtn } from "@/components/modal";
 
@@ -239,10 +240,7 @@ function PaymentPanel({ order, onChange, actions, invoiceHref }: { order: Order;
       {order.paymentMethod === "invoice" && order.invoice && (
         <div className="mt-3 text-sm">
           <p className="text-slate-600">Invoice <span className="font-bold text-slate-900">{order.invoice.number}</span>. Pay by <span className="font-semibold">{orderDate(order.invoice.dueAt)}</span>, using the reference <span className="font-bold text-slate-900">{order.number}</span>. We start on your order as soon as we receive the money.</p>
-          <dl className="mt-3 grid gap-x-6 gap-y-1.5 rounded-lg bg-slate-50 p-3 sm:grid-cols-2">
-            {([["Bank", order.invoice.bank.bankName], ["Account name", order.invoice.bank.accountName], ["Account number", order.invoice.bank.accountNumber], ["Branch", order.invoice.bank.branch], ["SWIFT", order.invoice.bank.swift], ["M-Pesa paybill", order.invoice.bank.paybill], ["Paybill account", order.invoice.bank.paybill ? order.invoice.bank.paybillAccount : ""], ["M-Pesa till", order.invoice.bank.till]] as const).filter(([, v]) => v).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-slate-500">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
-          </dl>
-          {order.invoice.bank.instructions && <p className="mt-2 text-slate-600">{order.invoice.bank.instructions}</p>}
+          <div className="mt-3"><InvoicePay bank={order.invoice.bank} reference={order.number} amountCents={order.invoice.amountCents ?? order.totalCents} currency={order.currency} /></div>
           {invoiceHref && <a href={invoiceHref} className="mt-3 inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"><FileText className="size-4" />Open printable invoice</a>}
           <div className="mt-4 border-t border-slate-100 pt-3">
             {order.invoice.reportedAt || claimed ? <p className="text-slate-600">Thanks! We have your payment reference <span className="font-semibold">{order.invoice.customerReference || ref}</span> and will confirm your payment shortly.</p> : (

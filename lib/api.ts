@@ -72,7 +72,7 @@ export type SellerOrder = {
 export type PaymentMethod = "cod" | "mpesa" | "paystack" | "invoice";
 export type InvoiceInfo = {
   number: string; issuedAt: string; dueAt: string; status: "paid" | "unpaid"; paidAt: string | null; customerReference: string | null; reportedAt: string | null; amountCents?: number;
-  bank: { bankName: string; accountName: string; accountNumber: string; branch: string; swift: string; paybill: string; paybillAccount: string; till: string; instructions: string };
+  bank: { bankName: string; accountName: string; accountNumber: string; branch: string; swift: string; paybill: string; paybillAccount: string; till: string; tillImageUrl?: string; instructions: string };
 };
 export type Order = {
   id: string; number: string; currency: string; paymentMethod: PaymentMethod; paymentStatus: "paid" | "unpaid"; paidAt: string | null;

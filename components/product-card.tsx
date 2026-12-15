@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SellerBadges } from "@/components/official-badge";
 import { Flame, Plus } from "lucide-react";
 import type { Card } from "@/lib/server-api";
 import { formatMoney, thumb } from "@/lib/format";
@@ -36,7 +37,7 @@ export function ProductCard({ p, className = "" }: { p: Card; className?: string
             {off > 0 && <><span className="text-slate-400 line-through">{formatMoney(p.compareAtCents!, p.currency)}</span><span className="rounded bg-[#e5f5ec] px-1.5 py-0.5 font-bold text-leaf-dark">-{off}%</span></>}
           </span>
           <span className="min-h-5 text-xs">{p.inStock && p.lowStock && <span className="inline-flex items-center gap-1 font-medium text-[#b45309]"><Flame className="size-3.5 text-orange-500" />Low stock</span>}</span>
-          <span className="mt-auto w-fit max-w-[calc(100%-3rem)] truncate rounded bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600">{p.seller.name}</span>
+          <span className="mt-auto flex max-w-[calc(100%-3rem)] flex-wrap items-center gap-1"><span className="w-fit max-w-full truncate rounded bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600">{p.seller.name}</span><SellerBadges seller={p.seller} /></span>
         </span>
       </Link>
       <WishHeart productId={p.id} name={p.name} />

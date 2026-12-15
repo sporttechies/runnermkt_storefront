@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SellerBadges } from "@/components/official-badge";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { MapPin } from "lucide-react";
@@ -48,7 +49,7 @@ export default async function ProductPage({ params }: Props) {
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={fit(p.seller.logoUrl, 120)} alt="" className="size-12 rounded-xl object-cover" />
               : <span className="grid size-12 place-items-center rounded-xl bg-[#fdecec] font-bold text-[#e4222a]">{p.seller.name[0]}</span>}
-            <span className="min-w-0"><span className="block text-xs text-slate-500">Sold and sent by</span><span className="block font-semibold">{p.seller.name}</span>
+            <span className="min-w-0"><span className="block text-xs text-slate-500">Sold and sent by</span><span className="flex flex-wrap items-center gap-2 font-semibold">{p.seller.name}<SellerBadges seller={p.seller} /></span>
               {(p.seller.city || p.seller.country) && <span className="flex items-center gap-1 text-xs text-slate-500"><MapPin className="size-3" />{[p.seller.city, p.seller.country].filter(Boolean).join(", ")}</span>}</span>
           </Link>
           {p.description && <section><h2 className="font-bold">About this product</h2><p className="mt-2 whitespace-pre-wrap text-slate-700">{p.description}</p></section>}
