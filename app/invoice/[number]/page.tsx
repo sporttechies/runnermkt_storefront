@@ -4,11 +4,12 @@ import { Suspense, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Printer } from "lucide-react";
-import { getToken, guestApi, storeApi, type Order } from "@/lib/api";
+import { customerActions, getToken, guestActions, guestApi, storeApi, type Order } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { orderDate } from "@/components/order-status";
 import { errMsg } from "@/components/modal";
 import { InvoicePay } from "@/components/invoice-pay";
+import { PaymentClaim } from "@/components/payment-claim";
 
 /** A printable invoice / receipt. Signed-in customers open it by number; guests add ?email=. Use the browser's Print, then "Save as PDF". */
 function Invoice() {
@@ -66,6 +67,7 @@ function Invoice() {
         )}
         <p className="mt-8 text-center text-xs text-slate-400">Thank you for shopping on RunnerMKT.</p>
       </article>
+      {!paid && <div className="mt-5 print:hidden"><div className="rounded-xl bg-white p-5 shadow-sm"><PaymentClaim order={o} actions={getToken() ? customerActions(number) : guestActions(number, email)} onChange={setO} /></div></div>}
     </div>
   );
 }

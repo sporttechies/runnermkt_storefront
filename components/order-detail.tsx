@@ -6,6 +6,7 @@ import { CheckCircle2, FileText, Smartphone, Star } from "lucide-react";
 import type { Order, OrderActions, OrderItem, SellerOrder } from "@/lib/api";
 import { formatMoney, thumb } from "@/lib/format";
 import { InvoicePay } from "@/components/invoice-pay";
+import { PaymentClaim } from "@/components/payment-claim";
 import { OrderStatus, orderDate } from "@/components/order-status";
 import { ErrorNote, Modal, Notice, areaCls, dangerBtn, errMsg, ghostBtn, inputCls, primaryBtn } from "@/components/modal";
 
@@ -198,8 +199,7 @@ function PaymentPanel({ order, onChange, actions, invoiceHref }: { order: Order;
   const live = order.sellerOrders.some((s) => s.status !== "cancelled");
   const [phone, setPhone] = useState(order.contact.phone || "");
   const [busy, setBusy] = useState(false); const [error, setError] = useState("");
-  const [ref, setRef] = useState(""); const [claimed, setClaimed] = useState(false);
-  const attempt = order.payment?.attempt;
+    const attempt = order.payment?.attempt;
   const waiting = order.paymentMethod === "mpesa" && order.paymentStatus === "unpaid" && attempt?.status === "pending";
 
   // While the M-Pesa prompt is open, ask the server every few seconds whether it was paid.
@@ -242,14 +242,7 @@ function PaymentPanel({ order, onChange, actions, invoiceHref }: { order: Order;
           <p className="text-slate-600">Invoice <span className="font-bold text-slate-900">{order.invoice.number}</span>. Pay by <span className="font-semibold">{orderDate(order.invoice.dueAt)}</span>, using the reference <span className="font-bold text-slate-900">{order.number}</span>. We start on your order as soon as we receive the money.</p>
           <div className="mt-3"><InvoicePay bank={order.invoice.bank} reference={order.number} amountCents={order.invoice.amountCents ?? order.totalCents} currency={order.currency} /></div>
           {invoiceHref && <a href={invoiceHref} className="mt-3 inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"><FileText className="size-4" />Open printable invoice</a>}
-          <div className="mt-4 border-t border-slate-100 pt-3">
-            {order.invoice.reportedAt || claimed ? <p className="text-slate-600">Thanks! We have your payment reference <span className="font-semibold">{order.invoice.customerReference || ref}</span> and will confirm your payment shortly.</p> : (
-              <form onSubmit={(e) => { e.preventDefault(); run(() => actions.claimInvoice(ref.trim()).then((o) => { onChange(o); setClaimed(true); })); }} className="flex flex-wrap items-end gap-2">
-                <label className="text-sm font-semibold">Already paid? Enter the M-Pesa code or bank slip number<input value={ref} onChange={(e) => setRef(e.target.value)} required minLength={3} maxLength={120} className={`${inputCls} w-72`} /></label>
-                <button disabled={busy} className={`${ghostBtn} h-11`}>{busy ? "Sending…" : "I have paid"}</button>
-              </form>
-            )}
-          </div>
+          <div className="mt-4"><PaymentClaim order={order} actions={actions} onChange={onChange} /></div>
         </div>
       )}
       <div className="mt-3"><ErrorNote message={error} /></div>
