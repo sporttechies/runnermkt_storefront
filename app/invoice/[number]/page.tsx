@@ -8,6 +8,7 @@ import { customerActions, getToken, guestActions, guestApi, storeApi, type Order
 import { formatMoney } from "@/lib/format";
 import { orderDate } from "@/components/order-status";
 import { errMsg } from "@/components/modal";
+import { SellerName } from "@/components/official-badge";
 import { InvoicePay } from "@/components/invoice-pay";
 import { PaymentClaim } from "@/components/payment-claim";
 
@@ -50,7 +51,7 @@ function Invoice() {
           <thead className="border-b border-slate-300 text-left text-xs uppercase tracking-wide text-slate-500"><tr><th className="py-2">Item</th><th className="py-2 text-right">Qty</th><th className="py-2 text-right">Price</th><th className="py-2 text-right">Amount</th></tr></thead>
           <tbody className="divide-y divide-slate-100">
             {live.map((s) => (
-              <FragmentRows key={s.id} seller={s.seller.name} rows={s.items.map((i) => [`${i.name} (${i.label})`, String(i.quantity), formatMoney(i.unitPriceCents, o.currency), formatMoney(i.lineTotalCents, o.currency)])} delivery="" discount={s.discountCents ? formatMoney(-s.discountCents, o.currency) : ""} />
+              <FragmentRows key={s.id} seller={s.seller} rows={s.items.map((i) => [`${i.name} (${i.label})`, String(i.quantity), formatMoney(i.unitPriceCents, o.currency), formatMoney(i.lineTotalCents, o.currency)])} delivery="" discount={s.discountCents ? formatMoney(-s.discountCents, o.currency) : ""} />
             ))}
           </tbody>
         </table>
@@ -72,10 +73,10 @@ function Invoice() {
   );
 }
 
-function FragmentRows({ seller, rows, delivery, discount }: { seller: string; rows: string[][]; delivery: string; discount: string }) {
+function FragmentRows({ seller, rows, delivery, discount }: { seller: { name: string; verified?: boolean }; rows: string[][]; delivery: string; discount: string }) {
   return (
     <>
-      <tr><td colSpan={4} className="pt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Sold by {seller}</td></tr>
+      <tr><td colSpan={4} className="pt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Sold by <SellerName seller={seller} /></td></tr>
       {rows.map((r, i) => <tr key={i}><td className="py-2 pr-3">{r[0]}</td><td className="py-2 text-right">{r[1]}</td><td className="py-2 text-right">{r[2]}</td><td className="py-2 text-right font-semibold">{r[3]}</td></tr>)}
       {discount && <tr className="text-slate-600"><td className="py-1.5" colSpan={3}>Coupon share</td><td className="py-1.5 text-right">{discount}</td></tr>}
     </>

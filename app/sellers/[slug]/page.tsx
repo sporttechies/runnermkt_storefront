@@ -4,7 +4,7 @@ import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { ProductGrid } from "@/components/product-card";
 import { api, type Listing, type SellerPage } from "@/lib/server-api";
-import { OfficialBadge, VerifiedBadge } from "@/components/official-badge";
+import { OfficialBadge, SellerName } from "@/components/official-badge";
 import { fit } from "@/lib/format";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -26,8 +26,8 @@ export default async function SellerStore({ params }: Props) {
           ? <img src={fit(s.logoUrl, 200)} alt="" className="size-20 rounded-2xl object-cover" />
           : <span className="grid size-20 place-items-center rounded-2xl bg-[#fdecec] text-3xl font-extrabold text-[#e4222a]">{s.name[0]}</span>}
         <div className="min-w-0 flex-1">
-          <h1 className="text-3xl font-extrabold tracking-tight">{s.name}</h1>
-          {(s.official || s.verified) && <div className="mt-2 flex flex-wrap gap-2">{s.official && <OfficialBadge size="lg" label="Official store · verified by RunnerMKT" />}{s.verified && !s.official && <VerifiedBadge size="lg" />}</div>}
+          <h1 className="text-3xl font-extrabold tracking-tight"><SellerName seller={s} /></h1>
+          {s.official && <div className="mt-2"><OfficialBadge size="lg" label="Official store · verified by RunnerMKT" /></div>}
           {(s.city || s.country) && <p className="mt-1 flex items-center gap-1 text-sm text-slate-500"><MapPin className="size-4" />{[s.city, s.country].filter(Boolean).join(", ")}</p>}
           {s.description && <p className="mt-3 max-w-2xl whitespace-pre-wrap text-slate-600">{s.description}</p>}
         </div>

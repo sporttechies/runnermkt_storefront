@@ -59,13 +59,13 @@ export type CartLine = {
 export type CouponInfo = { code: string; description?: string | null; discountCents?: number; error?: string };
 export type DeliveryPoint = { id: string; name: string; type: "camp" | "center" | "pickup"; feeCents: number; estimatedDays: string | null; description: string | null; latitude?: number | null; longitude?: number | null };
 export type PricedCart = {
-  lines: CartLine[]; groups: { seller: { id: string; slug: string; name: string }; lines: CartLine[]; subtotalCents: number; shippingCents: number; totalCents: number }[];
+  lines: CartLine[]; groups: { seller: { id: string; slug: string; name: string; verified?: boolean }; lines: CartLine[]; subtotalCents: number; shippingCents: number; totalCents: number }[];
   deliveryPoint: DeliveryPoint | null; subtotalCents: number; shippingCents: number; discountCents: number; coupon: CouponInfo | null; totalCents: number; currency: string; mixedCurrencies: boolean;
 };
 export type OrderItem = { id: string; name: string; label: string; imageUrl: string | null; unitPriceCents: number; quantity: number; lineTotalCents: number; productId: string | null; reviewed?: boolean };
 export type ReturnRequest = { id: string; status: "requested" | "approved" | "rejected" | "received" | "refunded"; reason: string; reasonLabel: string; details: string | null; refundCents: number; responseNote: string | null; createdAt: string; items: { orderItemId: string; name: string; label: string; quantity: number }[] };
 export type SellerOrder = {
-  id: string; status: "pending" | "confirmed" | "received" | "packed" | "out_for_delivery" | "delivered" | "cancelled"; subtotalCents: number; shippingCents: number; discountCents: number; totalCents: number; seller: { id: string; name: string; slug: string };
+  id: string; status: "pending" | "confirmed" | "received" | "packed" | "out_for_delivery" | "delivered" | "cancelled"; subtotalCents: number; shippingCents: number; discountCents: number; totalCents: number; seller: { id: string; name: string; slug: string; verified?: boolean };
   cancelReason: string | null; cancelledBy: string | null; timeline: { status: string; by: string | null; note: string | null; at: string }[]; items: OrderItem[];
   returns?: ReturnRequest[]; canReturn?: boolean; canReview?: boolean; returnUntil?: string | null;
 };

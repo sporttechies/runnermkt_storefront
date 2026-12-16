@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { SellerName } from "@/components/official-badge";
 import Link from "next/link";
 import { DirectionsLink } from "@/components/directions-link";
 import { CreditCard, FileText, MapPin, Store, Wallet } from "lucide-react";
@@ -144,7 +145,7 @@ export default function CheckoutPage() {
             <h2 className="text-lg font-bold">4. Your items</h2>
             {!priced ? <p className="mt-3 text-sm text-slate-500">Checking prices…</p> : priced.groups.map((g) => (
               <div key={g.seller.id} className="mt-3">
-                <p className="text-sm text-slate-500">Sold by <span className="font-bold text-slate-900">{g.seller.name}</span></p>
+                <p className="text-sm text-slate-500">Sold by <span className="font-bold text-slate-900"><SellerName seller={g.seller} /></span></p>
                 <ul className="divide-y divide-slate-100">{g.lines.map((l) => <LineRow key={l.variantId} l={l} currency={currency} />)}</ul>
               </div>
             ))}

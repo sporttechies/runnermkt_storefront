@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SellerName } from "@/components/official-badge";
 import Link from "next/link";
 import { Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { useCart } from "@/lib/cart";
@@ -78,7 +79,7 @@ export default function CartPage() {
           {!priced && !error && <p className="rounded-xl bg-white p-8 text-center text-slate-500">Checking prices…</p>}
           {priced?.groups.map((g) => (
             <section key={g.seller.id} className="rounded-xl bg-white px-4 py-3 sm:px-5">
-              <h2 className="border-b border-slate-100 pb-2 text-sm text-slate-500">Sold by <Link href={`/sellers/${g.seller.slug}`} className="font-bold text-slate-900 hover:text-brand">{g.seller.name}</Link></h2>
+              <h2 className="border-b border-slate-100 pb-2 text-sm text-slate-500">Sold by <Link href={`/sellers/${g.seller.slug}`} className="font-bold text-slate-900 hover:text-brand"><SellerName seller={g.seller} /></Link></h2>
               <ul className="divide-y divide-slate-100">{g.lines.map((l) => <LineRow key={l.variantId} l={{ ...l, quantity: items.find((i) => i.variantId === l.variantId)?.quantity ?? l.quantity }} currency={currency} onQty={(q) => setQuantity(l.variantId, q)} onRemove={() => remove(l.variantId)} />)}</ul>
             </section>
           ))}

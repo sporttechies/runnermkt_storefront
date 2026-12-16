@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, FileText, Smartphone, Star } from "lucide-react";
 import type { Order, OrderActions, OrderItem, SellerOrder } from "@/lib/api";
 import { formatMoney, thumb } from "@/lib/format";
+import { SellerName } from "@/components/official-badge";
 import { DirectionsLink } from "@/components/directions-link";
 import { InvoicePay } from "@/components/invoice-pay";
 import { PaymentClaim } from "@/components/payment-claim";
@@ -42,7 +43,7 @@ export function OrderDetail({ order, onChange, actions, placed, invoiceHref }: {
       {order.sellerOrders.map((s) => (
         <section key={s.id} className="rounded-xl bg-white p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <p className="text-sm text-slate-500">Sold by <Link href={`/sellers/${s.seller.slug}`} className="font-bold text-slate-900 hover:text-brand">{s.seller.name}</Link></p>
+            <p className="text-sm text-slate-500">Sold by <Link href={`/sellers/${s.seller.slug}`} className="font-bold text-slate-900 hover:text-brand"><SellerName seller={s.seller} /></Link></p>
             <OrderStatus status={s.status} />
           </div>
           <ul className="divide-y divide-slate-100">
