@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ProductGrid } from "@/components/product-card";
+import { FilterDrawer } from "@/components/filter-drawer";
 import { SortSelect } from "@/components/sort-select";
 import { Suspense } from "react";
 import { api, type Brand, type Category, type Listing } from "@/lib/server-api";
@@ -32,7 +33,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Par
   return (
     <div className="mx-auto max-w-[1280px] px-3 py-4 sm:px-6 sm:py-5">
       <div className="grid gap-4 lg:grid-cols-[250px_1fr]">
-        <aside>
+        <FilterDrawer activeCount={[f.category, f.brand, f.min, f.max, f.inStock, f.onSale].filter(Boolean).length}>
           <form action="/products" className="space-y-5 rounded-xl bg-white p-5">
             {f.q && <input type="hidden" name="q" value={f.q} />}
             {f.seller && <input type="hidden" name="seller" value={f.seller} />}
@@ -56,7 +57,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Par
             <button className="w-full rounded-xl bg-[#e4222a] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#bd1a21]">Apply filters</button>
             {(f.q || f.category || f.brand || f.min || f.max || f.inStock || f.seller || f.featured || f.onSale) && <Link href="/products" className="block text-center text-sm font-semibold text-[#e4222a] hover:underline">Clear all</Link>}
           </form>
-        </aside>
+        </FilterDrawer>
 
         <div className="rounded-xl bg-white">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
